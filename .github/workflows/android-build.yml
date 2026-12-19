@@ -24,16 +24,12 @@ jobs:
           cache: gradle
           cache-dependency-path: alameer-rebuild/**/build.gradle*
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Set up Android SDK and install platform 35 + build-tools 35.0.0
         run: |
           SDKMANAGER="$(command -v sdkmanager || true)"
           if [ -z "$SDKMANAGER" ]; then
-            SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-            SDKMANAGER="$(find "${SDK_ROOT}" /usr/local/lib/android/sdk /opt/android-sdk \
-              -path '*/bin/sdkmanager' -type f 2>/dev/null | head -n 1)"
+            SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+            SDKMANAGER="$(find "${SDK_ROOT}/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort | head -n 1)"
           fi
           if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
             echo "sdkmanager not found under the Android SDK directories" >&2
