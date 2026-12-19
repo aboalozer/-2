@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- الثيم الداكن المعتمد: خلفية #14201A (مستأنسة من التصميم البصري المرجعي) -->
+    <style name="Theme.AlamerBakery" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#14201A</item>
+        <item name="android:statusBarColor">#14201A</item>
+        <item name="android:navigationBarColor">#14201A</item>
+    </style>
+</resources>

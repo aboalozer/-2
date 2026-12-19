@@ -1,0 +1,4860 @@
+{
+ "tables": {
+  "adjustments": {
+   "sql": "CREATE TABLE adjustments (                 -- التصحيح بتسوية جديدة بتاريخ الجهاز (C06)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  location_type TEXT NOT NULL CHECK (location_type IN ('main','branch')),\n  branch_id INTEGER REFERENCES branches(id),\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  qty_delta INTEGER NOT NULL CHECK (qty_delta <> 0),\n  reason TEXT,\n  stocktake_id INTEGER REFERENCES stocktakes(id),\n  adjustment_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0,\n  CHECK ((location_type = 'main'   AND branch_id IS NULL) OR\n         (location_type = 'branch' AND branch_id IS NOT NULL))\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "location_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "branch_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "qty_delta",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "reason",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "stocktake_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "adjustment_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "stocktake_id",
+     "table": "stocktakes",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "branch_id",
+     "table": "branches",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_adjustments_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "app_session": {
+   "sql": "CREATE TABLE app_session (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  user_id INTEGER\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "user_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [],
+   "indices": []
+  },
+  "attendance": {
+   "sql": "CREATE TABLE attendance (                   -- قيد فريد لعامل/تاريخ (G1)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  worker_id INTEGER NOT NULL REFERENCES workers(id),\n  work_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  status TEXT NOT NULL CHECK (status IN ('present','absent','traveling')),\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  changed_by INTEGER, changed_at TEXT,                    -- تعديل الحضور موثّق (G3)\n  UNIQUE (worker_id, work_date)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "worker_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "work_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "changed_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "changed_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "worker_id",
+     "table": "workers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_attendance_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "worker_id",
+      "work_date"
+     ]
+    }
+   ]
+  },
+  "audit_events": {
+   "sql": "CREATE TABLE audit_events (                 -- سجل تدقيق داخلي (C10)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  event_time TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n  action TEXT NOT NULL CHECK (action IN ('insert','update','delete')),\n  table_name TEXT NOT NULL,\n  record_id INTEGER,\n  before_json TEXT,\n  after_json TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "event_time",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "user_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "action",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "table_name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "record_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "before_json",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "after_json",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "user_id",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "SET NULL"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_audit_time",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "event_time"
+     ]
+    },
+    {
+     "name": "ix_audit_table",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "table_name",
+      "record_id"
+     ]
+    }
+   ]
+  },
+  "branches": {
+   "sql": "CREATE TABLE branches (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [],
+   "indices": []
+  },
+  "cash_actual": {
+   "sql": "CREATE TABLE cash_actual (                  -- NULL = لم يُدخل ≠ 0 = صفر صريح (H7/C07)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  entry_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  location_type TEXT NOT NULL CHECK (location_type IN ('main','branch')),\n  branch_id INTEGER REFERENCES branches(id),\n  amount INTEGER CHECK (amount IS NULL OR amount >= 0),\n  note TEXT,\n  entered_by INTEGER REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT,\n  CHECK ((location_type = 'main'   AND branch_id IS NULL) OR\n         (location_type = 'branch' AND branch_id IS NOT NULL))\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "entry_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "location_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "branch_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "entered_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "entered_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "branch_id",
+     "table": "branches",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_cash_actual_date",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "entry_date"
+     ]
+    },
+    {
+     "name": "ux_cash_actual_day",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "location_type",
+      null,
+      "entry_date"
+     ]
+    }
+   ]
+  },
+  "categories": {
+   "sql": "CREATE TABLE categories (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  color TEXT,\n  sort_order INTEGER NOT NULL DEFAULT 0,\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "color",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "sort_order",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [],
+   "indices": []
+  },
+  "conversion_rules": {
+   "sql": "CREATE TABLE conversion_rules (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  product_id INTEGER REFERENCES products(id),\n  from_unit_id INTEGER NOT NULL REFERENCES units(id),\n  to_unit_id INTEGER NOT NULL REFERENCES units(id),\n  factor_num INTEGER NOT NULL CHECK (factor_num > 0),   -- معامل على شكل كسر\n  factor_den INTEGER NOT NULL CHECK (factor_den > 0),   -- (لا كسور عائمة في القيم)\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT,\n  CHECK (from_unit_id <> to_unit_id)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "from_unit_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "to_unit_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "factor_num",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "factor_den",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "to_unit_id",
+     "table": "units",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "from_unit_id",
+     "table": "units",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_conversion",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      null,
+      "from_unit_id",
+      "to_unit_id"
+     ]
+    }
+   ]
+  },
+  "customer_transactions": {
+   "sql": "CREATE TABLE customer_transactions (        -- أثر الرصيد فقط؛ منفصل عن البيع والتحصيل (C08)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  tx_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  tx_type TEXT NOT NULL CHECK (tx_type IN\n    ('invoice','collection','return_compensation','credit_used','credit_granted','opening','adjustment')),\n  direction TEXT NOT NULL CHECK (direction IN ('debit','credit')),  -- debit=دين عليه، credit=له\n  amount INTEGER NOT NULL CHECK (amount > 0),\n  invoice_id INTEGER REFERENCES invoices(id),\n  payment_id INTEGER REFERENCES payments(id),\n  return_id INTEGER REFERENCES returns(id),\n  source_type TEXT NOT NULL,\n  source_id INTEGER NOT NULL,\n  line_no INTEGER NOT NULL DEFAULT 0,\n  note TEXT,\n  created_by INTEGER REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT,\n  UNIQUE (source_type, source_id, line_no)                -- C01: أثر واحد لكل مصدر\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "customer_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "tx_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "tx_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "direction",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "invoice_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "payment_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "return_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "return_id",
+     "table": "returns",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "payment_id",
+     "table": "payments",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "invoice_id",
+     "table": "invoices",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "customer_id",
+     "table": "customers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_cust_tx",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "customer_id",
+      "tx_date"
+     ]
+    },
+    {
+     "name": "sqlite_autoindex_customer_transactions_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "customers": {
+   "sql": "CREATE TABLE customers (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  phone TEXT,\n  note TEXT,\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n  -- لا يوجد عمود رصيد مخزَّن: الرصيد مشتق من customer_transactions (منع تكرار الحساب C02)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "phone",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [],
+   "indices": []
+  },
+  "daily_reports": {
+   "sql": "CREATE TABLE daily_reports (                -- مشتق من الحركات؛ المخرجات تُملأ بعد اعتماد المعادلة فقط (C12)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  report_date TEXT NOT NULL,\n  location_type TEXT NOT NULL CHECK (location_type IN ('main','branch')),\n  branch_id INTEGER REFERENCES branches(id),\n  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','final')),\n  equation_code TEXT,                                     -- مرجع المعادلة المعتمدة المستخدمة\n  inputs_json TEXT NOT NULL,                              -- مدخلات من الحركات المصدرية\n  outputs_json TEXT,                                      -- مخرجات: NULL حتى اعتماد المعادلة\n  computed_by INTEGER REFERENCES users(id),\n  computed_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  CHECK ((location_type = 'main'   AND branch_id IS NULL) OR\n         (location_type = 'branch' AND branch_id IS NOT NULL))\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "report_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "location_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "branch_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'draft'",
+     "pk": 0
+    },
+    {
+     "name": "equation_code",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "inputs_json",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "outputs_json",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "computed_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "computed_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "computed_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "branch_id",
+     "table": "branches",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_daily_reports_date",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "report_date"
+     ]
+    },
+    {
+     "name": "ux_daily_reports_day",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "location_type",
+      null,
+      "report_date"
+     ]
+    }
+   ]
+  },
+  "deleted_items": {
+   "sql": "CREATE TABLE deleted_items (                -- سلة محذوفات التعريفات للمالك فقط (A7)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  table_name TEXT NOT NULL,\n  record_id INTEGER NOT NULL,\n  payload_json TEXT NOT NULL,\n  deleted_by INTEGER REFERENCES users(id),\n  deleted_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  restored_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "table_name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "record_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "payload_json",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "deleted_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "deleted_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "restored_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "deleted_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": []
+  },
+  "expenses": {
+   "sql": "CREATE TABLE expenses (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  expense_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  name TEXT NOT NULL,\n  amount INTEGER NOT NULL CHECK (amount >= 0),\n  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')),\n  source_type TEXT NOT NULL DEFAULT 'manual',             -- manual/worker_advance/worker_payment/production_extra/production_packing\n  source_id INTEGER,\n  line_no INTEGER NOT NULL DEFAULT 0,\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  voided_at TEXT, void_reason TEXT\n, updated_at TEXT)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "expense_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "voided_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "void_reason",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_expenses_date",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "expense_date"
+     ]
+    },
+    {
+     "name": "ux_expenses_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "inventory_movements": {
+   "sql": "CREATE TABLE \"inventory_movements\" (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  location_type TEXT NOT NULL CHECK (location_type IN ('main','branch')),\n  branch_id INTEGER REFERENCES branches(id),\n  movement_type TEXT NOT NULL CHECK (movement_type IN\n    ('opening','production','sale','sale_return','return_damage','waste',\n     'transfer_in','transfer_out','stocktake','adjustment')),\n  qty INTEGER NOT NULL CHECK (qty <> 0),\n  source_type TEXT NOT NULL,\n  source_id INTEGER NOT NULL,\n  line_no INTEGER NOT NULL DEFAULT 0,\n  note TEXT,\n  created_by INTEGER REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  movement_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')),\n  updated_at TEXT,\n  CHECK ((location_type = 'main'   AND branch_id IS NULL) OR\n         (location_type = 'branch' AND branch_id IS NOT NULL))\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "location_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "branch_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "movement_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "movement_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "branch_id",
+     "table": "branches",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_inv_mov_date",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "movement_date"
+     ]
+    },
+    {
+     "name": "ix_inv_mov_loc",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "location_type",
+      "branch_id",
+      "product_id"
+     ]
+    },
+    {
+     "name": "ux_inv_mov_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no",
+      "location_type",
+      null
+     ]
+    }
+   ]
+  },
+  "invoice_lines": {
+   "sql": "CREATE TABLE invoice_lines (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  invoice_id INTEGER NOT NULL REFERENCES invoices(id),\n  line_no INTEGER NOT NULL,\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  qty INTEGER NOT NULL CHECK (qty > 0),\n  unit_price INTEGER NOT NULL CHECK (unit_price > 0),   -- السعر الفعلي التاريخي المجمّد (C05)\n  line_total INTEGER NOT NULL CHECK (line_total >= 0),  -- = qty × unit_price\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), created_by INTEGER REFERENCES users(id), updated_at TEXT,\n  UNIQUE (invoice_id, line_no)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "invoice_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "unit_price",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_total",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "invoice_id",
+     "table": "invoices",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_invoice_lines",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "invoice_id"
+     ]
+    },
+    {
+     "name": "sqlite_autoindex_invoice_lines_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "invoice_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "invoices": {
+   "sql": "CREATE TABLE invoices (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  invoice_no TEXT NOT NULL UNIQUE,\n  invoice_type TEXT NOT NULL CHECK (invoice_type IN ('wholesale','retail')),   -- نوع واحد للفاتورة (B11)\n  payment_method TEXT NOT NULL CHECK (payment_method IN ('cash','debt','partial')),\n  customer_id INTEGER NOT NULL REFERENCES customers(id),                       -- عميل إلزامي حتى النقد (B5)\n  invoice_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  total INTEGER NOT NULL CHECK (total >= 0),\n  paid INTEGER NOT NULL DEFAULT 0 CHECK (paid >= 0),\n  credit_used INTEGER NOT NULL DEFAULT 0 CHECK (credit_used >= 0),             -- رصيد دائن مستخدم (B13)\n  debt_added INTEGER NOT NULL DEFAULT 0 CHECK (debt_added >= 0),               -- متبقي جزئي لدين العميل\n  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), -- إلغاء بحالة لا حذف (C04)\n  edit_open INTEGER NOT NULL DEFAULT 0 CHECK (edit_open IN (0,1)),             -- باب التعديل المراقّب (B8/C05)\n  voided_at TEXT, void_reason TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "invoice_no",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "invoice_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "payment_method",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "customer_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "invoice_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "total",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "paid",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "credit_used",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "debt_added",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "edit_open",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "voided_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "void_reason",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "customer_id",
+     "table": "customers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_invoices_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "invoice_no"
+     ]
+    }
+   ]
+  },
+  "other_income": {
+   "sql": "CREATE TABLE other_income (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  income_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  amount INTEGER NOT NULL CHECK (amount > 0),\n  description TEXT NOT NULL,\n  entity_name TEXT,\n  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')),\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  voided_at TEXT\n, updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "income_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "entity_name",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "voided_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_other_income_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "payments": {
+   "sql": "CREATE TABLE payments (                    -- إيصالات التسديد: لا تُحذف إطلاقاً (F2/C04)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  receipt_no TEXT UNIQUE,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  invoice_id INTEGER REFERENCES invoices(id),\n  amount INTEGER NOT NULL CHECK (amount > 0),\n  pay_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT                                         -- تعديل مسموح حسب الصلاحية، الحذف ممنوع\n, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "receipt_no",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "customer_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "invoice_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "pay_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "invoice_id",
+     "table": "invoices",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "customer_id",
+     "table": "customers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_payments_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    },
+    {
+     "name": "ix_payments_cust",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "customer_id",
+      "pay_date"
+     ]
+    },
+    {
+     "name": "sqlite_autoindex_payments_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "receipt_no"
+     ]
+    }
+   ]
+  },
+  "permissions": {
+   "sql": "CREATE TABLE permissions (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id INTEGER NOT NULL REFERENCES users(id),\n  permission_code TEXT NOT NULL,                        -- مثال: invoice.edit, stocktake.approve\n  granted INTEGER NOT NULL DEFAULT 0 CHECK (granted IN (0,1)),\n  granted_by INTEGER REFERENCES users(id),\n  granted_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  UNIQUE (user_id, permission_code)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "user_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "permission_code",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "granted",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "granted_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "granted_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "granted_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "user_id",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_permissions_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "user_id",
+      "permission_code"
+     ]
+    }
+   ]
+  },
+  "production_entries": {
+   "sql": "CREATE TABLE production_entries (           -- التكيس ليس تالفاً (C2/C3)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  worker_id INTEGER NOT NULL REFERENCES workers(id),\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  entry_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  qty INTEGER NOT NULL CHECK (qty > 0),\n  unit_id INTEGER NOT NULL REFERENCES units(id),\n  conversion_rule_id INTEGER REFERENCES conversion_rules(id),\n  factor_num INTEGER, factor_den INTEGER,                -- المعامل المحفوظ في العملية (C4)\n  result_qty INTEGER NOT NULL CHECK (result_qty > 0),     -- نتيجة التحويل محفوظة في السجل\n  flour_bags INTEGER NOT NULL DEFAULT 0 CHECK (flour_bags >= 0),\n  extra_amount INTEGER NOT NULL DEFAULT 0 CHECK (extra_amount >= 0),   -- الإضافي → مصروف\n  packing_amount INTEGER NOT NULL DEFAULT 0 CHECK (packing_amount >= 0),-- التكيس → مصروف\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))\n  -- تكرار الصنف/العامل في اليوم مسموح (C1) — لا قيد فريد على التاريخ\n, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "worker_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "entry_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "unit_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "conversion_rule_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "factor_num",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "factor_den",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "result_qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "flour_bags",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "extra_amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "packing_amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "conversion_rule_id",
+     "table": "conversion_rules",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "unit_id",
+     "table": "units",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "worker_id",
+     "table": "workers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_production_entries_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    },
+    {
+     "name": "ix_prod_product",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "product_id",
+      "entry_date"
+     ]
+    },
+    {
+     "name": "ix_prod_worker",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "worker_id",
+      "entry_date"
+     ]
+    }
+   ]
+  },
+  "products": {
+   "sql": "CREATE TABLE products (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  barcode TEXT UNIQUE,                                 -- مهيأ في القاعدة فقط؛ بدون مسح حالياً (D4)\n  name TEXT NOT NULL,\n  category_id INTEGER REFERENCES categories(id),\n  unit_id INTEGER NOT NULL REFERENCES units(id),\n  wholesale_price INTEGER NOT NULL DEFAULT 0 CHECK (wholesale_price >= 0),\n  retail_price    INTEGER NOT NULL DEFAULT 0 CHECK (retail_price >= 0),\n  last_sale_price INTEGER CHECK (last_sale_price IS NULL OR last_sale_price >= 0),\n  color TEXT,\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "barcode",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "category_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "unit_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "wholesale_price",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "retail_price",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "last_sale_price",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "color",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "unit_id",
+     "table": "units",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "category_id",
+     "table": "categories",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_products_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "barcode"
+     ]
+    }
+   ]
+  },
+  "returns": {
+   "sql": "CREATE TABLE returns (                     -- مرتجع تالف من مبيعات سابقة (B10)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  invoice_id INTEGER REFERENCES invoices(id),            -- الفاتورة الحالية المرتبطة\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  qty INTEGER NOT NULL CHECK (qty > 0),\n  compensation_price INTEGER NOT NULL CHECK (compensation_price >= 0),\n  total INTEGER NOT NULL CHECK (total >= 0),\n  waste_id INTEGER,                                      -- ربط سجل التالف (لا خصم مخزون ثانٍ)\n  return_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))\n, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "customer_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "invoice_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "compensation_price",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "total",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "waste_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "return_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "invoice_id",
+     "table": "invoices",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "customer_id",
+     "table": "customers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_returns_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    },
+    {
+     "name": "ix_returns_cust",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "customer_id",
+      "return_date"
+     ]
+    }
+   ]
+  },
+  "settlement_days": {
+   "sql": "CREATE TABLE settlement_days (               -- يمنع توصيل يوم واحد مرتين (G5/C01)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  settlement_id INTEGER NOT NULL REFERENCES worker_settlements(id),\n  worker_id INTEGER NOT NULL REFERENCES workers(id),\n  work_date TEXT NOT NULL,\n  wage_amount INTEGER NOT NULL CHECK (wage_amount >= 0), created_by INTEGER REFERENCES users(id), updated_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  UNIQUE (worker_id, work_date)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "settlement_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "worker_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "work_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "wage_amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "worker_id",
+     "table": "workers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "settlement_id",
+     "table": "worker_settlements",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_settlement_days_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "worker_id",
+      "work_date"
+     ]
+    }
+   ]
+  },
+  "stocktake_lines": {
+   "sql": "CREATE TABLE stocktake_lines (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  stocktake_id INTEGER NOT NULL REFERENCES stocktakes(id),\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  computed_qty INTEGER NOT NULL CHECK (computed_qty >= 0),\n  actual_qty INTEGER NOT NULL CHECK (actual_qty >= 0),\n  diff INTEGER NOT NULL,\n  note TEXT, created_by INTEGER REFERENCES users(id), updated_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  UNIQUE (stocktake_id, product_id)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "stocktake_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "computed_qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "actual_qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "diff",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "stocktake_id",
+     "table": "stocktakes",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_stocktake_lines",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "stocktake_id"
+     ]
+    },
+    {
+     "name": "sqlite_autoindex_stocktake_lines_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "stocktake_id",
+      "product_id"
+     ]
+    }
+   ]
+  },
+  "stocktakes": {
+   "sql": "CREATE TABLE stocktakes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  location_type TEXT NOT NULL CHECK (location_type IN ('main','branch')),\n  branch_id INTEGER REFERENCES branches(id),\n  stocktake_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','approved')),\n  approved_by INTEGER REFERENCES users(id),\n  approved_at TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), updated_at TEXT,\n  CHECK ((location_type = 'main'   AND branch_id IS NULL) OR\n         (location_type = 'branch' AND branch_id IS NOT NULL))\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "location_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "branch_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "stocktake_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'draft'",
+     "pk": 0
+    },
+    {
+     "name": "approved_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "approved_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "approved_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "branch_id",
+     "table": "branches",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_stocktake_day",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "location_type",
+      null,
+      "stocktake_date"
+     ]
+    }
+   ]
+  },
+  "substitutions": {
+   "sql": "CREATE TABLE substitutions (               -- البدل في السلة (B9)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  invoice_id INTEGER NOT NULL REFERENCES invoices(id),\n  line_id INTEGER NOT NULL REFERENCES invoice_lines(id),\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  qty INTEGER NOT NULL CHECK (qty > 0),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), created_by INTEGER REFERENCES users(id), updated_at TEXT,\n  UNIQUE (invoice_id, line_id, product_id)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "invoice_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "line_id",
+     "table": "invoice_lines",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "invoice_id",
+     "table": "invoices",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_substitutions_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "invoice_id",
+      "line_id",
+      "product_id"
+     ]
+    }
+   ]
+  },
+  "transfer_headers": {
+   "sql": "CREATE TABLE transfer_headers (             -- صادر من الرئيسي فقط (E1)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  transfer_no TEXT UNIQUE,\n  from_location_type TEXT NOT NULL DEFAULT 'main' CHECK (from_location_type = 'main'),\n  branch_id INTEGER NOT NULL REFERENCES branches(id),\n  transfer_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','completed','voided')),\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  completed_at TEXT\n, updated_at TEXT)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "transfer_no",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "from_location_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'main'",
+     "pk": 0
+    },
+    {
+     "name": "branch_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "transfer_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'draft'",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "completed_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "branch_id",
+     "table": "branches",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_transfer_headers_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "transfer_no"
+     ]
+    }
+   ]
+  },
+  "transfer_lines": {
+   "sql": "CREATE TABLE transfer_lines (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  header_id INTEGER NOT NULL REFERENCES transfer_headers(id),\n  line_no INTEGER NOT NULL,\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  qty INTEGER NOT NULL CHECK (qty > 0), created_by INTEGER REFERENCES users(id), updated_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),                   -- سند بالكميات لا الأسعار (E1)\n  UNIQUE (header_id, line_no)\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "header_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "header_id",
+     "table": "transfer_headers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ix_transfer_lines",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "header_id"
+     ]
+    },
+    {
+     "name": "sqlite_autoindex_transfer_lines_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "header_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "units": {
+   "sql": "CREATE TABLE units (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [],
+   "indices": []
+  },
+  "users": {
+   "sql": "CREATE TABLE users (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  username TEXT NOT NULL UNIQUE,\n  password_hash TEXT,                                  -- مشتقة بتجزئة + ملح (تُملأ لاحقاً)\n  password_salt TEXT,\n  pin_hash TEXT,                                       -- رقم الموظف السري اختياري (A5)\n  pin_salt TEXT,\n  is_owner INTEGER NOT NULL DEFAULT 0 CHECK (is_owner IN (0,1)),\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "username",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "password_hash",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "password_salt",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "pin_hash",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "pin_salt",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "is_owner",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [],
+   "indices": [
+    {
+     "name": "sqlite_autoindex_users_1",
+     "unique": 1,
+     "origin": "u",
+     "cols": [
+      "username"
+     ]
+    }
+   ]
+  },
+  "waste": {
+   "sql": "CREATE TABLE waste (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  location_type TEXT NOT NULL CHECK (location_type IN ('main','branch')),\n  branch_id INTEGER REFERENCES branches(id),\n  qty INTEGER NOT NULL CHECK (qty > 0),\n  waste_source TEXT NOT NULL CHECK (waste_source IN ('main','customer_return')), -- مصدر مميز (D6)\n  return_id INTEGER REFERENCES returns(id),\n  waste_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0,\n  CHECK ((location_type = 'main'   AND branch_id IS NULL) OR\n         (location_type = 'branch' AND branch_id IS NOT NULL))\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "location_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "branch_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "waste_source",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "return_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "waste_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "return_id",
+     "table": "returns",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "branch_id",
+     "table": "branches",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "product_id",
+     "table": "products",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_waste_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    },
+    {
+     "name": "ix_waste_product",
+     "unique": 0,
+     "origin": "c",
+     "cols": [
+      "product_id",
+      "waste_date"
+     ]
+    },
+    {
+     "name": "ux_waste_return",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "return_id"
+     ]
+    }
+   ]
+  },
+  "worker_adjustments": {
+   "sql": "CREATE TABLE worker_adjustments (           -- تسووية تصحيحية بصلاحية الاعتماد (G5)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  worker_id INTEGER NOT NULL REFERENCES workers(id),\n  amount INTEGER NOT NULL CHECK (amount <> 0),\n  reason TEXT NOT NULL,\n  related_settlement_id INTEGER REFERENCES worker_settlements(id),\n  adjustment_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  approved_by INTEGER REFERENCES users(id),\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))\n, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "worker_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "reason",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "related_settlement_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "adjustment_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "approved_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "approved_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "related_settlement_id",
+     "table": "worker_settlements",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "worker_id",
+     "table": "workers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_worker_adjustments_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "worker_advances": {
+   "sql": "CREATE TABLE worker_advances (              -- السلفة: قيد واحد يرتبط بمصروف واحد (G4/C01)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  worker_id INTEGER NOT NULL REFERENCES workers(id),\n  amount INTEGER NOT NULL CHECK (amount > 0),\n  advance_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))\n, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "worker_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "advance_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "worker_id",
+     "table": "workers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_worker_advances_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "worker_payments": {
+   "sql": "CREATE TABLE worker_payments (              -- المدفوع بعد التوصيل: مستقل ومصروفه (G6)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  worker_id INTEGER NOT NULL REFERENCES workers(id),\n  amount INTEGER NOT NULL CHECK (amount > 0),\n  pay_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))\n, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','voided')), updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "worker_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "amount",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "pay_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'active'",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "worker_id",
+     "table": "workers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_worker_payments_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "worker_settlements": {
+   "sql": "CREATE TABLE worker_settlements (           -- التوصيل: تسووية غير نقدية (G6)\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  worker_id INTEGER NOT NULL REFERENCES workers(id),\n  settlement_date TEXT NOT NULL DEFAULT (date('now','localtime')),\n  total_wages INTEGER NOT NULL CHECK (total_wages >= 0),\n  total_applied INTEGER NOT NULL CHECK (total_applied >= 0),\n  balance_after INTEGER NOT NULL,                          -- مثال 30000−40000 = −10000\n  status TEXT NOT NULL DEFAULT 'applied' CHECK (status IN ('applied','voided')),\n  note TEXT,\n  created_by INTEGER NOT NULL REFERENCES users(id),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  approved_by INTEGER REFERENCES users(id)\n, updated_at TEXT, source_type TEXT NOT NULL DEFAULT 'manual', source_id INTEGER, line_no INTEGER NOT NULL DEFAULT 0)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "worker_id",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "settlement_date",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "date('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "total_wages",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "total_applied",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "balance_after",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'applied'",
+     "pk": 0
+    },
+    {
+     "name": "note",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_by",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "approved_by",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "source_type",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "'manual'",
+     "pk": 0
+    },
+    {
+     "name": "source_id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    }
+   ],
+   "fks": [
+    {
+     "from": "approved_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "created_by",
+     "table": "users",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    },
+    {
+     "from": "worker_id",
+     "table": "workers",
+     "to": "id",
+     "on_update": "NO ACTION",
+     "on_delete": "NO ACTION"
+    }
+   ],
+   "indices": [
+    {
+     "name": "ux_worker_settlements_source",
+     "unique": 1,
+     "origin": "c",
+     "cols": [
+      "source_type",
+      "source_id",
+      "line_no"
+     ]
+    }
+   ]
+  },
+  "workers": {
+   "sql": "CREATE TABLE workers (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  daily_wage INTEGER NOT NULL DEFAULT 0 CHECK (daily_wage >= 0),\n  monthly_salary INTEGER CHECK (monthly_salary IS NULL OR monthly_salary >= 0), -- تمييز الراتب الشهري (G2)\n  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n  updated_at TEXT\n)",
+   "cols": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 1
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "daily_wage",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "0",
+     "pk": 0
+    },
+    {
+     "name": "monthly_salary",
+     "type": "INTEGER",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    },
+    {
+     "name": "is_active",
+     "type": "INTEGER",
+     "notnull": 1,
+     "default": "1",
+     "pk": 0
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT",
+     "notnull": 1,
+     "default": "datetime('now','localtime')",
+     "pk": 0
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT",
+     "notnull": 0,
+     "default": null,
+     "pk": 0
+    }
+   ],
+   "fks": [],
+   "indices": []
+  }
+ },
+ "triggers": [
+  {
+   "name": "trg_no_del_invoices",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_no_del_invoices BEFORE DELETE ON invoices\nBEGIN SELECT RAISE(ABORT, 'الفواتير لا تُحذف — استخدم الإلغاء (voided)'); END"
+  },
+  {
+   "name": "trg_no_del_payments",
+   "table": "payments",
+   "sql": "CREATE TRIGGER trg_no_del_payments BEFORE DELETE ON payments\nBEGIN SELECT RAISE(ABORT, 'الإيصالات لا تُحذف إطلاقاً'); END"
+  },
+  {
+   "name": "trg_no_del_cust_tx",
+   "table": "customer_transactions",
+   "sql": "CREATE TRIGGER trg_no_del_cust_tx BEFORE DELETE ON customer_transactions\nBEGIN SELECT RAISE(ABORT, 'حركات الحساب لا تُحذف — سجّل عكسياً'); END"
+  },
+  {
+   "name": "trg_no_del_expenses",
+   "table": "expenses",
+   "sql": "CREATE TRIGGER trg_no_del_expenses BEFORE DELETE ON expenses\nBEGIN SELECT RAISE(ABORT, 'المصروفات لا تُحذف — ألغِها بحالة'); END"
+  },
+  {
+   "name": "trg_no_del_production",
+   "table": "production_entries",
+   "sql": "CREATE TRIGGER trg_no_del_production BEFORE DELETE ON production_entries\nBEGIN SELECT RAISE(ABORT, 'سجلات الإنتاج لا تُحذف — صحّح بتسوية'); END"
+  },
+  {
+   "name": "trg_no_del_waste",
+   "table": "waste",
+   "sql": "CREATE TRIGGER trg_no_del_waste BEFORE DELETE ON waste\nBEGIN SELECT RAISE(ABORT, 'سجلات التالف لا تُحذف'); END"
+  },
+  {
+   "name": "trg_no_del_returns",
+   "table": "returns",
+   "sql": "CREATE TRIGGER trg_no_del_returns BEFORE DELETE ON returns\nBEGIN SELECT RAISE(ABORT, 'المرتجعات لا تُحذف'); END"
+  },
+  {
+   "name": "trg_no_del_subs",
+   "table": "substitutions",
+   "sql": "CREATE TRIGGER trg_no_del_subs BEFORE DELETE ON substitutions\nBEGIN SELECT RAISE(ABORT, 'البدلات لا تُحذف'); END"
+  },
+  {
+   "name": "trg_no_del_advances",
+   "table": "worker_advances",
+   "sql": "CREATE TRIGGER trg_no_del_advances BEFORE DELETE ON worker_advances\nBEGIN SELECT RAISE(ABORT, 'السلف لا تُحذف'); END"
+  },
+  {
+   "name": "trg_no_del_settlements",
+   "table": "worker_settlements",
+   "sql": "CREATE TRIGGER trg_no_del_settlements BEFORE DELETE ON worker_settlements\nBEGIN SELECT RAISE(ABORT, 'التوصيلات لا تُحذف — صحّح بتسوية'); END"
+  },
+  {
+   "name": "trg_no_del_settle_days",
+   "table": "settlement_days",
+   "sql": "CREATE TRIGGER trg_no_del_settle_days BEFORE DELETE ON settlement_days\nBEGIN SELECT RAISE(ABORT, 'أيام التوصيل لا تُحذف — منع توصيل مكرر'); END"
+  },
+  {
+   "name": "trg_no_del_worker_pay",
+   "table": "worker_payments",
+   "sql": "CREATE TRIGGER trg_no_del_worker_pay BEFORE DELETE ON worker_payments\nBEGIN SELECT RAISE(ABORT, 'مدفوعات العمال لا تُحذف'); END"
+  },
+  {
+   "name": "trg_no_del_attendance",
+   "table": "attendance",
+   "sql": "CREATE TRIGGER trg_no_del_attendance BEFORE DELETE ON attendance\nBEGIN SELECT RAISE(ABORT, 'الحضور لا يُحذف — عدّل الحالة'); END"
+  },
+  {
+   "name": "trg_no_del_cash",
+   "table": "cash_actual",
+   "sql": "CREATE TRIGGER trg_no_del_cash BEFORE DELETE ON cash_actual\nBEGIN SELECT RAISE(ABORT, 'النقد الفعلي لا يُحذف — عدّل القيمة'); END"
+  },
+  {
+   "name": "trg_no_del_other_income",
+   "table": "other_income",
+   "sql": "CREATE TRIGGER trg_no_del_other_income BEFORE DELETE ON other_income\nBEGIN SELECT RAISE(ABORT, 'الوارد الآخر لا يُحذف — ألغِه بحالة'); END"
+  },
+  {
+   "name": "trg_no_del_adjustments",
+   "table": "adjustments",
+   "sql": "CREATE TRIGGER trg_no_del_adjustments BEFORE DELETE ON adjustments\nBEGIN SELECT RAISE(ABORT, 'التسويات لا تُحذف'); END"
+  },
+  {
+   "name": "trg_del_transfer",
+   "table": "transfer_headers",
+   "sql": "CREATE TRIGGER trg_del_transfer BEFORE DELETE ON transfer_headers\nWHEN OLD.status <> 'draft'\nBEGIN SELECT RAISE(ABORT, 'تحويل مكتمل/ملغى لا يُحذف'); END"
+  },
+  {
+   "name": "trg_del_transfer_lines",
+   "table": "transfer_lines",
+   "sql": "CREATE TRIGGER trg_del_transfer_lines BEFORE DELETE ON transfer_lines\nWHEN (SELECT status FROM transfer_headers WHERE id = OLD.header_id) <> 'draft'\nBEGIN SELECT RAISE(ABORT, 'سطور تحويل مكتمل لا تُحذف'); END"
+  },
+  {
+   "name": "trg_inv_no_delete",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_inv_no_delete BEFORE DELETE ON invoices\nBEGIN SELECT RAISE(ABORT, 'الفاتورة لا تُحذف — ألغِها'); END"
+  },
+  {
+   "name": "trg_inv_immutable",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_inv_immutable BEFORE UPDATE ON invoices\nWHEN OLD.edit_open = 0 AND NEW.edit_open = 0 AND (\n     NEW.invoice_date <> OLD.invoice_date OR NEW.invoice_type <> OLD.invoice_type\n  OR NEW.customer_id   <> OLD.customer_id   OR NEW.payment_method <> OLD.payment_method\n  OR NEW.total         <> OLD.total         OR NEW.paid <> OLD.paid\n  OR NEW.credit_used   <> OLD.credit_used   OR NEW.debt_added <> OLD.debt_added)\nBEGIN SELECT RAISE(ABORT, 'الفاتورة محفوظة — التعديل يتطلب فتح العملية المراقّبة'); END"
+  },
+  {
+   "name": "trg_inv_void_terminal",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_inv_void_terminal BEFORE UPDATE OF status ON invoices\nWHEN OLD.status = 'voided' AND NEW.status <> 'voided'\nBEGIN SELECT RAISE(ABORT, 'إلغاء الفاتورة نهائي'); END"
+  },
+  {
+   "name": "trg_inv_no_reopen_voided",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_inv_no_reopen_voided BEFORE UPDATE OF edit_open ON invoices\nWHEN NEW.edit_open = 1 AND OLD.status = 'voided'\nBEGIN SELECT RAISE(ABORT, 'فاتورة ملغاة لا تُعدّل'); END"
+  },
+  {
+   "name": "trg_lines_freeze_update",
+   "table": "invoice_lines",
+   "sql": "CREATE TRIGGER trg_lines_freeze_update BEFORE UPDATE ON invoice_lines\nWHEN (SELECT edit_open FROM invoices WHERE id = OLD.invoice_id) = 0\nBEGIN SELECT RAISE(ABORT, 'سطور الفاتورة مجمدة — افتح العملية المراقّبة'); END"
+  },
+  {
+   "name": "trg_lines_freeze_delete",
+   "table": "invoice_lines",
+   "sql": "CREATE TRIGGER trg_lines_freeze_delete BEFORE DELETE ON invoice_lines\nWHEN (SELECT edit_open FROM invoices WHERE id = OLD.invoice_id) = 0\nBEGIN SELECT RAISE(ABORT, 'سطور الفاتورة مجمدة — افتح العملية المراقّبة'); END"
+  },
+  {
+   "name": "trg_stocktake_frozen_upd",
+   "table": "stocktakes",
+   "sql": "CREATE TRIGGER trg_stocktake_frozen_upd BEFORE UPDATE ON stocktakes\nWHEN OLD.status = 'approved'\nBEGIN SELECT RAISE(ABORT, 'الجرد المعتمد لا يتغير — صحّح بتسوية جديدة'); END"
+  },
+  {
+   "name": "trg_stocktake_frozen_del",
+   "table": "stocktakes",
+   "sql": "CREATE TRIGGER trg_stocktake_frozen_del BEFORE DELETE ON stocktakes\nWHEN OLD.status = 'approved'\nBEGIN SELECT RAISE(ABORT, 'الجرد المعتمد لا يُحذف'); END"
+  },
+  {
+   "name": "trg_stocktake_lines_frozen_upd",
+   "table": "stocktake_lines",
+   "sql": "CREATE TRIGGER trg_stocktake_lines_frozen_upd BEFORE UPDATE ON stocktake_lines\nWHEN (SELECT status FROM stocktakes WHERE id = OLD.stocktake_id) = 'approved'\nBEGIN SELECT RAISE(ABORT, 'سطور جرد معتمد لا تتغير'); END"
+  },
+  {
+   "name": "trg_stocktake_lines_frozen_del",
+   "table": "stocktake_lines",
+   "sql": "CREATE TRIGGER trg_stocktake_lines_frozen_del BEFORE DELETE ON stocktake_lines\nWHEN (SELECT status FROM stocktakes WHERE id = OLD.stocktake_id) = 'approved'\nBEGIN SELECT RAISE(ABORT, 'سطور جرد معتمد لا تُحذف'); END"
+  },
+  {
+   "name": "trg_users_no_del",
+   "table": "users",
+   "sql": "CREATE TRIGGER trg_users_no_del BEFORE DELETE ON users\nBEGIN SELECT RAISE(ABORT, 'المستخدمون يُعطّلون لا يُحذفون'); END"
+  },
+  {
+   "name": "trg_perms_no_del",
+   "table": "permissions",
+   "sql": "CREATE TRIGGER trg_perms_no_del BEFORE DELETE ON permissions\nBEGIN SELECT RAISE(ABORT, 'الصلاحيات تُعطّل لا تُحذف'); END"
+  },
+  {
+   "name": "trg_products_audit_u",
+   "table": "products",
+   "sql": "CREATE TRIGGER trg_products_audit_u AFTER UPDATE ON products\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'products', NEW.id, json_object('barcode', OLD.barcode, 'name', OLD.name, 'category_id', OLD.category_id, 'unit_id', OLD.unit_id, 'wholesale_price', OLD.wholesale_price, 'retail_price', OLD.retail_price, 'last_sale_price', OLD.last_sale_price, 'color', OLD.color, 'is_active', OLD.is_active), json_object('barcode', NEW.barcode, 'name', NEW.name, 'category_id', NEW.category_id, 'unit_id', NEW.unit_id, 'wholesale_price', NEW.wholesale_price, 'retail_price', NEW.retail_price, 'last_sale_price', NEW.last_sale_price, 'color', NEW.color, 'is_active', NEW.is_active));\nEND"
+  },
+  {
+   "name": "trg_products_audit_d",
+   "table": "products",
+   "sql": "CREATE TRIGGER trg_products_audit_d AFTER DELETE ON products\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'products', OLD.id, json_object('barcode', OLD.barcode, 'name', OLD.name, 'category_id', OLD.category_id, 'unit_id', OLD.unit_id, 'wholesale_price', OLD.wholesale_price, 'retail_price', OLD.retail_price, 'last_sale_price', OLD.last_sale_price, 'color', OLD.color, 'is_active', OLD.is_active), NULL);\nEND"
+  },
+  {
+   "name": "trg_categories_audit_u",
+   "table": "categories",
+   "sql": "CREATE TRIGGER trg_categories_audit_u AFTER UPDATE ON categories\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'categories', NEW.id, json_object('name', OLD.name, 'color', OLD.color, 'sort_order', OLD.sort_order, 'is_active', OLD.is_active), json_object('name', NEW.name, 'color', NEW.color, 'sort_order', NEW.sort_order, 'is_active', NEW.is_active));\nEND"
+  },
+  {
+   "name": "trg_categories_audit_d",
+   "table": "categories",
+   "sql": "CREATE TRIGGER trg_categories_audit_d AFTER DELETE ON categories\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'categories', OLD.id, json_object('name', OLD.name, 'color', OLD.color, 'sort_order', OLD.sort_order, 'is_active', OLD.is_active), NULL);\nEND"
+  },
+  {
+   "name": "trg_units_audit_u",
+   "table": "units",
+   "sql": "CREATE TRIGGER trg_units_audit_u AFTER UPDATE ON units\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'units', NEW.id, json_object('name', OLD.name, 'is_active', OLD.is_active), json_object('name', NEW.name, 'is_active', NEW.is_active));\nEND"
+  },
+  {
+   "name": "trg_units_audit_d",
+   "table": "units",
+   "sql": "CREATE TRIGGER trg_units_audit_d AFTER DELETE ON units\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'units', OLD.id, json_object('name', OLD.name, 'is_active', OLD.is_active), NULL);\nEND"
+  },
+  {
+   "name": "trg_customers_audit_u",
+   "table": "customers",
+   "sql": "CREATE TRIGGER trg_customers_audit_u AFTER UPDATE ON customers\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'customers', NEW.id, json_object('name', OLD.name, 'phone', OLD.phone, 'is_active', OLD.is_active), json_object('name', NEW.name, 'phone', NEW.phone, 'is_active', NEW.is_active));\nEND"
+  },
+  {
+   "name": "trg_customers_audit_d",
+   "table": "customers",
+   "sql": "CREATE TRIGGER trg_customers_audit_d AFTER DELETE ON customers\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'customers', OLD.id, json_object('name', OLD.name, 'phone', OLD.phone, 'is_active', OLD.is_active), NULL);\nEND"
+  },
+  {
+   "name": "trg_workers_audit_u",
+   "table": "workers",
+   "sql": "CREATE TRIGGER trg_workers_audit_u AFTER UPDATE ON workers\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'workers', NEW.id, json_object('name', OLD.name, 'daily_wage', OLD.daily_wage, 'monthly_salary', OLD.monthly_salary, 'is_active', OLD.is_active), json_object('name', NEW.name, 'daily_wage', NEW.daily_wage, 'monthly_salary', NEW.monthly_salary, 'is_active', NEW.is_active));\nEND"
+  },
+  {
+   "name": "trg_workers_audit_d",
+   "table": "workers",
+   "sql": "CREATE TRIGGER trg_workers_audit_d AFTER DELETE ON workers\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'workers', OLD.id, json_object('name', OLD.name, 'daily_wage', OLD.daily_wage, 'monthly_salary', OLD.monthly_salary, 'is_active', OLD.is_active), NULL);\nEND"
+  },
+  {
+   "name": "trg_branches_audit_u",
+   "table": "branches",
+   "sql": "CREATE TRIGGER trg_branches_audit_u AFTER UPDATE ON branches\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'branches', NEW.id, json_object('name', OLD.name, 'is_active', OLD.is_active), json_object('name', NEW.name, 'is_active', NEW.is_active));\nEND"
+  },
+  {
+   "name": "trg_branches_audit_d",
+   "table": "branches",
+   "sql": "CREATE TRIGGER trg_branches_audit_d AFTER DELETE ON branches\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'branches', OLD.id, json_object('name', OLD.name, 'is_active', OLD.is_active), NULL);\nEND"
+  },
+  {
+   "name": "trg_users_audit_u",
+   "table": "users",
+   "sql": "CREATE TRIGGER trg_users_audit_u AFTER UPDATE ON users\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'users', NEW.id, json_object('username', OLD.username, 'is_owner', OLD.is_owner, 'is_active', OLD.is_active), json_object('username', NEW.username, 'is_owner', NEW.is_owner, 'is_active', NEW.is_active));\nEND"
+  },
+  {
+   "name": "trg_users_audit_d",
+   "table": "users",
+   "sql": "CREATE TRIGGER trg_users_audit_d AFTER DELETE ON users\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'users', OLD.id, json_object('username', OLD.username, 'is_owner', OLD.is_owner, 'is_active', OLD.is_active), NULL);\nEND"
+  },
+  {
+   "name": "trg_permissions_audit_u",
+   "table": "permissions",
+   "sql": "CREATE TRIGGER trg_permissions_audit_u AFTER UPDATE ON permissions\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'permissions', NEW.id, json_object('permission_code', OLD.permission_code, 'granted', OLD.granted), json_object('permission_code', NEW.permission_code, 'granted', NEW.granted));\nEND"
+  },
+  {
+   "name": "trg_permissions_audit_d",
+   "table": "permissions",
+   "sql": "CREATE TRIGGER trg_permissions_audit_d AFTER DELETE ON permissions\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'permissions', OLD.id, json_object('permission_code', OLD.permission_code, 'granted', OLD.granted), NULL);\nEND"
+  },
+  {
+   "name": "trg_invoices_audit_u",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_invoices_audit_u AFTER UPDATE ON invoices\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'invoices', NEW.id, json_object('invoice_no', OLD.invoice_no, 'invoice_type', OLD.invoice_type, 'payment_method', OLD.payment_method, 'customer_id', OLD.customer_id, 'invoice_date', OLD.invoice_date, 'total', OLD.total, 'paid', OLD.paid, 'credit_used', OLD.credit_used, 'debt_added', OLD.debt_added, 'status', OLD.status, 'edit_open', OLD.edit_open), json_object('invoice_no', NEW.invoice_no, 'invoice_type', NEW.invoice_type, 'payment_method', NEW.payment_method, 'customer_id', NEW.customer_id, 'invoice_date', NEW.invoice_date, 'total', NEW.total, 'paid', NEW.paid, 'credit_used', NEW.credit_used, 'debt_added', NEW.debt_added, 'status', NEW.status, 'edit_open', NEW.edit_open));\nEND"
+  },
+  {
+   "name": "trg_invoices_audit_d",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_invoices_audit_d AFTER DELETE ON invoices\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'invoices', OLD.id, json_object('invoice_no', OLD.invoice_no, 'invoice_type', OLD.invoice_type, 'payment_method', OLD.payment_method, 'customer_id', OLD.customer_id, 'invoice_date', OLD.invoice_date, 'total', OLD.total, 'paid', OLD.paid, 'credit_used', OLD.credit_used, 'debt_added', OLD.debt_added, 'status', OLD.status, 'edit_open', OLD.edit_open), NULL);\nEND"
+  },
+  {
+   "name": "trg_invoice_lines_audit_u",
+   "table": "invoice_lines",
+   "sql": "CREATE TRIGGER trg_invoice_lines_audit_u AFTER UPDATE ON invoice_lines\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'invoice_lines', NEW.id, json_object('invoice_id', OLD.invoice_id, 'line_no', OLD.line_no, 'product_id', OLD.product_id, 'qty', OLD.qty, 'unit_price', OLD.unit_price, 'line_total', OLD.line_total, 'created_by', OLD.created_by), json_object('invoice_id', NEW.invoice_id, 'line_no', NEW.line_no, 'product_id', NEW.product_id, 'qty', NEW.qty, 'unit_price', NEW.unit_price, 'line_total', NEW.line_total, 'created_by', NEW.created_by));\nEND"
+  },
+  {
+   "name": "trg_invoice_lines_audit_d",
+   "table": "invoice_lines",
+   "sql": "CREATE TRIGGER trg_invoice_lines_audit_d AFTER DELETE ON invoice_lines\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'invoice_lines', OLD.id, json_object('invoice_id', OLD.invoice_id, 'line_no', OLD.line_no, 'product_id', OLD.product_id, 'qty', OLD.qty, 'unit_price', OLD.unit_price, 'line_total', OLD.line_total, 'created_by', OLD.created_by), NULL);\nEND"
+  },
+  {
+   "name": "trg_payments_audit_u",
+   "table": "payments",
+   "sql": "CREATE TRIGGER trg_payments_audit_u AFTER UPDATE ON payments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'payments', NEW.id, json_object('customer_id', OLD.customer_id, 'invoice_id', OLD.invoice_id, 'amount', OLD.amount, 'pay_date', OLD.pay_date, 'note', OLD.note, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('customer_id', NEW.customer_id, 'invoice_id', NEW.invoice_id, 'amount', NEW.amount, 'pay_date', NEW.pay_date, 'note', NEW.note, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_payments_audit_d",
+   "table": "payments",
+   "sql": "CREATE TRIGGER trg_payments_audit_d AFTER DELETE ON payments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'payments', OLD.id, json_object('customer_id', OLD.customer_id, 'invoice_id', OLD.invoice_id, 'amount', OLD.amount, 'pay_date', OLD.pay_date, 'note', OLD.note, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_customer_transactions_audit_u",
+   "table": "customer_transactions",
+   "sql": "CREATE TRIGGER trg_customer_transactions_audit_u AFTER UPDATE ON customer_transactions\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'customer_transactions', NEW.id, json_object('customer_id', OLD.customer_id, 'tx_date', OLD.tx_date, 'tx_type', OLD.tx_type, 'direction', OLD.direction, 'amount', OLD.amount, 'invoice_id', OLD.invoice_id, 'payment_id', OLD.payment_id, 'return_id', OLD.return_id, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'status', OLD.status), json_object('customer_id', NEW.customer_id, 'tx_date', NEW.tx_date, 'tx_type', NEW.tx_type, 'direction', NEW.direction, 'amount', NEW.amount, 'invoice_id', NEW.invoice_id, 'payment_id', NEW.payment_id, 'return_id', NEW.return_id, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_customer_transactions_audit_d",
+   "table": "customer_transactions",
+   "sql": "CREATE TRIGGER trg_customer_transactions_audit_d AFTER DELETE ON customer_transactions\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'customer_transactions', OLD.id, json_object('customer_id', OLD.customer_id, 'tx_date', OLD.tx_date, 'tx_type', OLD.tx_type, 'direction', OLD.direction, 'amount', OLD.amount, 'invoice_id', OLD.invoice_id, 'payment_id', OLD.payment_id, 'return_id', OLD.return_id, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_returns_audit_u",
+   "table": "returns",
+   "sql": "CREATE TRIGGER trg_returns_audit_u AFTER UPDATE ON returns\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'returns', NEW.id, json_object('customer_id', OLD.customer_id, 'invoice_id', OLD.invoice_id, 'product_id', OLD.product_id, 'qty', OLD.qty, 'compensation_price', OLD.compensation_price, 'total', OLD.total, 'waste_id', OLD.waste_id, 'return_date', OLD.return_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('customer_id', NEW.customer_id, 'invoice_id', NEW.invoice_id, 'product_id', NEW.product_id, 'qty', NEW.qty, 'compensation_price', NEW.compensation_price, 'total', NEW.total, 'waste_id', NEW.waste_id, 'return_date', NEW.return_date, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_returns_audit_d",
+   "table": "returns",
+   "sql": "CREATE TRIGGER trg_returns_audit_d AFTER DELETE ON returns\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'returns', OLD.id, json_object('customer_id', OLD.customer_id, 'invoice_id', OLD.invoice_id, 'product_id', OLD.product_id, 'qty', OLD.qty, 'compensation_price', OLD.compensation_price, 'total', OLD.total, 'waste_id', OLD.waste_id, 'return_date', OLD.return_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_production_entries_audit_u",
+   "table": "production_entries",
+   "sql": "CREATE TRIGGER trg_production_entries_audit_u AFTER UPDATE ON production_entries\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'production_entries', NEW.id, json_object('worker_id', OLD.worker_id, 'product_id', OLD.product_id, 'entry_date', OLD.entry_date, 'qty', OLD.qty, 'unit_id', OLD.unit_id, 'result_qty', OLD.result_qty, 'flour_bags', OLD.flour_bags, 'extra_amount', OLD.extra_amount, 'packing_amount', OLD.packing_amount, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('worker_id', NEW.worker_id, 'product_id', NEW.product_id, 'entry_date', NEW.entry_date, 'qty', NEW.qty, 'unit_id', NEW.unit_id, 'result_qty', NEW.result_qty, 'flour_bags', NEW.flour_bags, 'extra_amount', NEW.extra_amount, 'packing_amount', NEW.packing_amount, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_production_entries_audit_d",
+   "table": "production_entries",
+   "sql": "CREATE TRIGGER trg_production_entries_audit_d AFTER DELETE ON production_entries\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'production_entries', OLD.id, json_object('worker_id', OLD.worker_id, 'product_id', OLD.product_id, 'entry_date', OLD.entry_date, 'qty', OLD.qty, 'unit_id', OLD.unit_id, 'result_qty', OLD.result_qty, 'flour_bags', OLD.flour_bags, 'extra_amount', OLD.extra_amount, 'packing_amount', OLD.packing_amount, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_transfer_headers_audit_u",
+   "table": "transfer_headers",
+   "sql": "CREATE TRIGGER trg_transfer_headers_audit_u AFTER UPDATE ON transfer_headers\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'transfer_headers', NEW.id, json_object('transfer_no', OLD.transfer_no, 'branch_id', OLD.branch_id, 'transfer_date', OLD.transfer_date, 'status', OLD.status, 'updated_at', OLD.updated_at), json_object('transfer_no', NEW.transfer_no, 'branch_id', NEW.branch_id, 'transfer_date', NEW.transfer_date, 'status', NEW.status, 'updated_at', NEW.updated_at));\nEND"
+  },
+  {
+   "name": "trg_transfer_headers_audit_d",
+   "table": "transfer_headers",
+   "sql": "CREATE TRIGGER trg_transfer_headers_audit_d AFTER DELETE ON transfer_headers\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'transfer_headers', OLD.id, json_object('transfer_no', OLD.transfer_no, 'branch_id', OLD.branch_id, 'transfer_date', OLD.transfer_date, 'status', OLD.status, 'updated_at', OLD.updated_at), NULL);\nEND"
+  },
+  {
+   "name": "trg_waste_audit_u",
+   "table": "waste",
+   "sql": "CREATE TRIGGER trg_waste_audit_u AFTER UPDATE ON waste\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'waste', NEW.id, json_object('product_id', OLD.product_id, 'location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'qty', OLD.qty, 'waste_source', OLD.waste_source, 'return_id', OLD.return_id, 'waste_date', OLD.waste_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('product_id', NEW.product_id, 'location_type', NEW.location_type, 'branch_id', NEW.branch_id, 'qty', NEW.qty, 'waste_source', NEW.waste_source, 'return_id', NEW.return_id, 'waste_date', NEW.waste_date, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_waste_audit_d",
+   "table": "waste",
+   "sql": "CREATE TRIGGER trg_waste_audit_d AFTER DELETE ON waste\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'waste', OLD.id, json_object('product_id', OLD.product_id, 'location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'qty', OLD.qty, 'waste_source', OLD.waste_source, 'return_id', OLD.return_id, 'waste_date', OLD.waste_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_stocktakes_audit_u",
+   "table": "stocktakes",
+   "sql": "CREATE TRIGGER trg_stocktakes_audit_u AFTER UPDATE ON stocktakes\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'stocktakes', NEW.id, json_object('location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'stocktake_date', OLD.stocktake_date, 'status', OLD.status, 'approved_by', OLD.approved_by, 'updated_at', OLD.updated_at), json_object('location_type', NEW.location_type, 'branch_id', NEW.branch_id, 'stocktake_date', NEW.stocktake_date, 'status', NEW.status, 'approved_by', NEW.approved_by, 'updated_at', NEW.updated_at));\nEND"
+  },
+  {
+   "name": "trg_stocktakes_audit_d",
+   "table": "stocktakes",
+   "sql": "CREATE TRIGGER trg_stocktakes_audit_d AFTER DELETE ON stocktakes\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'stocktakes', OLD.id, json_object('location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'stocktake_date', OLD.stocktake_date, 'status', OLD.status, 'approved_by', OLD.approved_by, 'updated_at', OLD.updated_at), NULL);\nEND"
+  },
+  {
+   "name": "trg_adjustments_audit_u",
+   "table": "adjustments",
+   "sql": "CREATE TRIGGER trg_adjustments_audit_u AFTER UPDATE ON adjustments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'adjustments', NEW.id, json_object('location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'product_id', OLD.product_id, 'qty_delta', OLD.qty_delta, 'reason', OLD.reason, 'stocktake_id', OLD.stocktake_id, 'adjustment_date', OLD.adjustment_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('location_type', NEW.location_type, 'branch_id', NEW.branch_id, 'product_id', NEW.product_id, 'qty_delta', NEW.qty_delta, 'reason', NEW.reason, 'stocktake_id', NEW.stocktake_id, 'adjustment_date', NEW.adjustment_date, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_adjustments_audit_d",
+   "table": "adjustments",
+   "sql": "CREATE TRIGGER trg_adjustments_audit_d AFTER DELETE ON adjustments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'adjustments', OLD.id, json_object('location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'product_id', OLD.product_id, 'qty_delta', OLD.qty_delta, 'reason', OLD.reason, 'stocktake_id', OLD.stocktake_id, 'adjustment_date', OLD.adjustment_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_attendance_audit_u",
+   "table": "attendance",
+   "sql": "CREATE TRIGGER trg_attendance_audit_u AFTER UPDATE ON attendance\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'attendance', NEW.id, json_object('worker_id', OLD.worker_id, 'work_date', OLD.work_date, 'status', OLD.status), json_object('worker_id', NEW.worker_id, 'work_date', NEW.work_date, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_attendance_audit_d",
+   "table": "attendance",
+   "sql": "CREATE TRIGGER trg_attendance_audit_d AFTER DELETE ON attendance\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'attendance', OLD.id, json_object('worker_id', OLD.worker_id, 'work_date', OLD.work_date, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_worker_advances_audit_u",
+   "table": "worker_advances",
+   "sql": "CREATE TRIGGER trg_worker_advances_audit_u AFTER UPDATE ON worker_advances\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'worker_advances', NEW.id, json_object('worker_id', OLD.worker_id, 'amount', OLD.amount, 'advance_date', OLD.advance_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('worker_id', NEW.worker_id, 'amount', NEW.amount, 'advance_date', NEW.advance_date, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_worker_advances_audit_d",
+   "table": "worker_advances",
+   "sql": "CREATE TRIGGER trg_worker_advances_audit_d AFTER DELETE ON worker_advances\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'worker_advances', OLD.id, json_object('worker_id', OLD.worker_id, 'amount', OLD.amount, 'advance_date', OLD.advance_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_worker_settlements_audit_u",
+   "table": "worker_settlements",
+   "sql": "CREATE TRIGGER trg_worker_settlements_audit_u AFTER UPDATE ON worker_settlements\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'worker_settlements', NEW.id, json_object('worker_id', OLD.worker_id, 'settlement_date', OLD.settlement_date, 'total_wages', OLD.total_wages, 'total_applied', OLD.total_applied, 'balance_after', OLD.balance_after, 'status', OLD.status, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no), json_object('worker_id', NEW.worker_id, 'settlement_date', NEW.settlement_date, 'total_wages', NEW.total_wages, 'total_applied', NEW.total_applied, 'balance_after', NEW.balance_after, 'status', NEW.status, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no));\nEND"
+  },
+  {
+   "name": "trg_worker_settlements_audit_d",
+   "table": "worker_settlements",
+   "sql": "CREATE TRIGGER trg_worker_settlements_audit_d AFTER DELETE ON worker_settlements\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'worker_settlements', OLD.id, json_object('worker_id', OLD.worker_id, 'settlement_date', OLD.settlement_date, 'total_wages', OLD.total_wages, 'total_applied', OLD.total_applied, 'balance_after', OLD.balance_after, 'status', OLD.status, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no), NULL);\nEND"
+  },
+  {
+   "name": "trg_settlement_days_audit_u",
+   "table": "settlement_days",
+   "sql": "CREATE TRIGGER trg_settlement_days_audit_u AFTER UPDATE ON settlement_days\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'settlement_days', NEW.id, json_object('settlement_id', OLD.settlement_id, 'worker_id', OLD.worker_id, 'work_date', OLD.work_date, 'wage_amount', OLD.wage_amount, 'created_by', OLD.created_by), json_object('settlement_id', NEW.settlement_id, 'worker_id', NEW.worker_id, 'work_date', NEW.work_date, 'wage_amount', NEW.wage_amount, 'created_by', NEW.created_by));\nEND"
+  },
+  {
+   "name": "trg_settlement_days_audit_d",
+   "table": "settlement_days",
+   "sql": "CREATE TRIGGER trg_settlement_days_audit_d AFTER DELETE ON settlement_days\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'settlement_days', OLD.id, json_object('settlement_id', OLD.settlement_id, 'worker_id', OLD.worker_id, 'work_date', OLD.work_date, 'wage_amount', OLD.wage_amount, 'created_by', OLD.created_by), NULL);\nEND"
+  },
+  {
+   "name": "trg_worker_payments_audit_u",
+   "table": "worker_payments",
+   "sql": "CREATE TRIGGER trg_worker_payments_audit_u AFTER UPDATE ON worker_payments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'worker_payments', NEW.id, json_object('worker_id', OLD.worker_id, 'amount', OLD.amount, 'pay_date', OLD.pay_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('worker_id', NEW.worker_id, 'amount', NEW.amount, 'pay_date', NEW.pay_date, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_worker_payments_audit_d",
+   "table": "worker_payments",
+   "sql": "CREATE TRIGGER trg_worker_payments_audit_d AFTER DELETE ON worker_payments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'worker_payments', OLD.id, json_object('worker_id', OLD.worker_id, 'amount', OLD.amount, 'pay_date', OLD.pay_date, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_worker_adjustments_audit_u",
+   "table": "worker_adjustments",
+   "sql": "CREATE TRIGGER trg_worker_adjustments_audit_u AFTER UPDATE ON worker_adjustments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'worker_adjustments', NEW.id, json_object('worker_id', OLD.worker_id, 'amount', OLD.amount, 'reason', OLD.reason, 'related_settlement_id', OLD.related_settlement_id, 'adjustment_date', OLD.adjustment_date, 'approved_by', OLD.approved_by, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), json_object('worker_id', NEW.worker_id, 'amount', NEW.amount, 'reason', NEW.reason, 'related_settlement_id', NEW.related_settlement_id, 'adjustment_date', NEW.adjustment_date, 'approved_by', NEW.approved_by, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_worker_adjustments_audit_d",
+   "table": "worker_adjustments",
+   "sql": "CREATE TRIGGER trg_worker_adjustments_audit_d AFTER DELETE ON worker_adjustments\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'worker_adjustments', OLD.id, json_object('worker_id', OLD.worker_id, 'amount', OLD.amount, 'reason', OLD.reason, 'related_settlement_id', OLD.related_settlement_id, 'adjustment_date', OLD.adjustment_date, 'approved_by', OLD.approved_by, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_expenses_audit_u",
+   "table": "expenses",
+   "sql": "CREATE TRIGGER trg_expenses_audit_u AFTER UPDATE ON expenses\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'expenses', NEW.id, json_object('expense_date', OLD.expense_date, 'name', OLD.name, 'amount', OLD.amount, 'status', OLD.status, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'updated_at', OLD.updated_at), json_object('expense_date', NEW.expense_date, 'name', NEW.name, 'amount', NEW.amount, 'status', NEW.status, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no, 'updated_at', NEW.updated_at));\nEND"
+  },
+  {
+   "name": "trg_expenses_audit_d",
+   "table": "expenses",
+   "sql": "CREATE TRIGGER trg_expenses_audit_d AFTER DELETE ON expenses\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'expenses', OLD.id, json_object('expense_date', OLD.expense_date, 'name', OLD.name, 'amount', OLD.amount, 'status', OLD.status, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no, 'updated_at', OLD.updated_at), NULL);\nEND"
+  },
+  {
+   "name": "trg_cash_actual_audit_u",
+   "table": "cash_actual",
+   "sql": "CREATE TRIGGER trg_cash_actual_audit_u AFTER UPDATE ON cash_actual\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'cash_actual', NEW.id, json_object('entry_date', OLD.entry_date, 'location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'amount', OLD.amount, 'updated_at', OLD.updated_at), json_object('entry_date', NEW.entry_date, 'location_type', NEW.location_type, 'branch_id', NEW.branch_id, 'amount', NEW.amount, 'updated_at', NEW.updated_at));\nEND"
+  },
+  {
+   "name": "trg_cash_actual_audit_d",
+   "table": "cash_actual",
+   "sql": "CREATE TRIGGER trg_cash_actual_audit_d AFTER DELETE ON cash_actual\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'cash_actual', OLD.id, json_object('entry_date', OLD.entry_date, 'location_type', OLD.location_type, 'branch_id', OLD.branch_id, 'amount', OLD.amount, 'updated_at', OLD.updated_at), NULL);\nEND"
+  },
+  {
+   "name": "trg_other_income_audit_u",
+   "table": "other_income",
+   "sql": "CREATE TRIGGER trg_other_income_audit_u AFTER UPDATE ON other_income\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'other_income', NEW.id, json_object('income_date', OLD.income_date, 'amount', OLD.amount, 'description', OLD.description, 'entity_name', OLD.entity_name, 'status', OLD.status, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no), json_object('income_date', NEW.income_date, 'amount', NEW.amount, 'description', NEW.description, 'entity_name', NEW.entity_name, 'status', NEW.status, 'source_type', NEW.source_type, 'source_id', NEW.source_id, 'line_no', NEW.line_no));\nEND"
+  },
+  {
+   "name": "trg_other_income_audit_d",
+   "table": "other_income",
+   "sql": "CREATE TRIGGER trg_other_income_audit_d AFTER DELETE ON other_income\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'other_income', OLD.id, json_object('income_date', OLD.income_date, 'amount', OLD.amount, 'description', OLD.description, 'entity_name', OLD.entity_name, 'status', OLD.status, 'source_type', OLD.source_type, 'source_id', OLD.source_id, 'line_no', OLD.line_no), NULL);\nEND"
+  },
+  {
+   "name": "trg_substitutions_audit_u",
+   "table": "substitutions",
+   "sql": "CREATE TRIGGER trg_substitutions_audit_u AFTER UPDATE ON substitutions\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'substitutions', NEW.id, json_object('invoice_id', OLD.invoice_id, 'line_id', OLD.line_id, 'product_id', OLD.product_id, 'qty', OLD.qty, 'status', OLD.status, 'created_by', OLD.created_by), json_object('invoice_id', NEW.invoice_id, 'line_id', NEW.line_id, 'product_id', NEW.product_id, 'qty', NEW.qty, 'status', NEW.status, 'created_by', NEW.created_by));\nEND"
+  },
+  {
+   "name": "trg_substitutions_audit_d",
+   "table": "substitutions",
+   "sql": "CREATE TRIGGER trg_substitutions_audit_d AFTER DELETE ON substitutions\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'substitutions', OLD.id, json_object('invoice_id', OLD.invoice_id, 'line_id', OLD.line_id, 'product_id', OLD.product_id, 'qty', OLD.qty, 'status', OLD.status, 'created_by', OLD.created_by), NULL);\nEND"
+  },
+  {
+   "name": "trg_stocktake_lines_audit_u",
+   "table": "stocktake_lines",
+   "sql": "CREATE TRIGGER trg_stocktake_lines_audit_u AFTER UPDATE ON stocktake_lines\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'stocktake_lines', NEW.id, json_object('stocktake_id', OLD.stocktake_id, 'product_id', OLD.product_id, 'computed_qty', OLD.computed_qty, 'actual_qty', OLD.actual_qty, 'diff', OLD.diff, 'note', OLD.note, 'created_by', OLD.created_by), json_object('stocktake_id', NEW.stocktake_id, 'product_id', NEW.product_id, 'computed_qty', NEW.computed_qty, 'actual_qty', NEW.actual_qty, 'diff', NEW.diff, 'note', NEW.note, 'created_by', NEW.created_by));\nEND"
+  },
+  {
+   "name": "trg_stocktake_lines_audit_d",
+   "table": "stocktake_lines",
+   "sql": "CREATE TRIGGER trg_stocktake_lines_audit_d AFTER DELETE ON stocktake_lines\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'stocktake_lines', OLD.id, json_object('stocktake_id', OLD.stocktake_id, 'product_id', OLD.product_id, 'computed_qty', OLD.computed_qty, 'actual_qty', OLD.actual_qty, 'diff', OLD.diff, 'note', OLD.note, 'created_by', OLD.created_by), NULL);\nEND"
+  },
+  {
+   "name": "trg_transfer_lines_audit_u",
+   "table": "transfer_lines",
+   "sql": "CREATE TRIGGER trg_transfer_lines_audit_u AFTER UPDATE ON transfer_lines\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'transfer_lines', NEW.id, json_object('header_id', OLD.header_id, 'line_no', OLD.line_no, 'product_id', OLD.product_id, 'qty', OLD.qty, 'created_by', OLD.created_by), json_object('header_id', NEW.header_id, 'line_no', NEW.line_no, 'product_id', NEW.product_id, 'qty', NEW.qty, 'created_by', NEW.created_by));\nEND"
+  },
+  {
+   "name": "trg_transfer_lines_audit_d",
+   "table": "transfer_lines",
+   "sql": "CREATE TRIGGER trg_transfer_lines_audit_d AFTER DELETE ON transfer_lines\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'transfer_lines', OLD.id, json_object('header_id', OLD.header_id, 'line_no', OLD.line_no, 'product_id', OLD.product_id, 'qty', OLD.qty, 'created_by', OLD.created_by), NULL);\nEND"
+  },
+  {
+   "name": "trg_perm_0_invoice_create",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_perm_0_invoice_create BEFORE INSERT ON invoices\nWHEN NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'invoice.create' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: إنشاء فاتورة (invoice.create)'); END"
+  },
+  {
+   "name": "trg_perm_1_invoice_edit",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_perm_1_invoice_edit BEFORE UPDATE OF edit_open ON invoices\nWHEN NEW.edit_open = 1 AND OLD.edit_open = 0 AND NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'invoice.edit' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: فتح باب تعديل الفاتورة (invoice.edit)'); END"
+  },
+  {
+   "name": "trg_perm_2_invoice_void",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_perm_2_invoice_void BEFORE UPDATE OF status ON invoices\nWHEN NEW.status = 'voided' AND OLD.status = 'active' AND NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'invoice.void' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: إلغاء فاتورة (invoice.void)'); END"
+  },
+  {
+   "name": "trg_perm_3_payment_create",
+   "table": "payments",
+   "sql": "CREATE TRIGGER trg_perm_3_payment_create BEFORE INSERT ON payments\nWHEN NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'payment.create' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: إنشاء إيصال (payment.create)'); END"
+  },
+  {
+   "name": "trg_perm_4_expense_create",
+   "table": "expenses",
+   "sql": "CREATE TRIGGER trg_perm_4_expense_create BEFORE INSERT ON expenses\nWHEN NEW.source_type = 'manual' AND NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'expense.create' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: إنشاء مصروف يدوي (expense.create)'); END"
+  },
+  {
+   "name": "trg_perm_5_stocktake_approve",
+   "table": "stocktakes",
+   "sql": "CREATE TRIGGER trg_perm_5_stocktake_approve BEFORE UPDATE OF status ON stocktakes\nWHEN NEW.status = 'approved' AND OLD.status = 'draft' AND NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'stocktake.approve' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: اعتماد جرد (stocktake.approve)'); END"
+  },
+  {
+   "name": "trg_perm_6_settlement_apply",
+   "table": "worker_settlements",
+   "sql": "CREATE TRIGGER trg_perm_6_settlement_apply BEFORE INSERT ON worker_settlements\nWHEN NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'settlement.apply' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: تطبيق توصيل (settlement.apply)'); END"
+  },
+  {
+   "name": "trg_perm_7_advance_create",
+   "table": "worker_advances",
+   "sql": "CREATE TRIGGER trg_perm_7_advance_create BEFORE INSERT ON worker_advances\nWHEN NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'advance.create' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: إنشاء سلفة (advance.create)'); END"
+  },
+  {
+   "name": "trg_perm_8_user_manage",
+   "table": "users",
+   "sql": "CREATE TRIGGER trg_perm_8_user_manage BEFORE INSERT ON users\nWHEN (SELECT count(*) FROM users) > 0 AND NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'user.manage' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: إنشاء مستخدم (user.manage)'); END"
+  },
+  {
+   "name": "trg_perm_9_permission_manage",
+   "table": "permissions",
+   "sql": "CREATE TRIGGER trg_perm_9_permission_manage BEFORE INSERT ON permissions\nWHEN NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'permission.manage' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: منح صلاحية (permission.manage)'); END"
+  },
+  {
+   "name": "trg_perm_10_permission_manage",
+   "table": "permissions",
+   "sql": "CREATE TRIGGER trg_perm_10_permission_manage BEFORE UPDATE ON permissions\nWHEN NOT ( EXISTS (SELECT 1 FROM users u WHERE u.id = (SELECT user_id FROM app_session WHERE id=1)         AND u.is_owner = 1 AND u.is_active = 1) OR EXISTS (SELECT 1 FROM permissions p WHERE p.user_id = (SELECT user_id FROM app_session WHERE id=1)        AND p.permission_code = 'permission.manage' AND p.granted = 1))\nBEGIN SELECT RAISE(ABORT, 'لا صلاحية: تعديل صلاحية (permission.manage)'); END"
+  },
+  {
+   "name": "trg_no_del_moves",
+   "table": "inventory_movements",
+   "sql": "CREATE TRIGGER trg_no_del_moves BEFORE DELETE ON inventory_movements\nBEGIN SELECT RAISE(ABORT, 'حركات المخزون لا تُحذف — سجّل عكسياً'); END"
+  },
+  {
+   "name": "trg_mov_immutable_update",
+   "table": "inventory_movements",
+   "sql": "CREATE TRIGGER trg_mov_immutable_update BEFORE UPDATE ON inventory_movements\nBEGIN SELECT RAISE(ABORT, 'حركة المخزون لا تُعدّل — سجّل حركة عكسية'); END"
+  },
+  {
+   "name": "trg_mov_source_pair",
+   "table": "inventory_movements",
+   "sql": "CREATE TRIGGER trg_mov_source_pair BEFORE INSERT ON inventory_movements\nWHEN NOT (\n     (NEW.movement_type = 'production'   AND NEW.source_type = 'production') OR\n     (NEW.movement_type = 'sale'         AND NEW.source_type = 'invoice')    OR\n     (NEW.movement_type IN ('transfer_in','transfer_out') AND NEW.source_type = 'transfer') OR\n     (NEW.movement_type = 'waste'        AND NEW.source_type IN ('waste','adjustment')) OR\n     (NEW.movement_type = 'sale_return'  AND NEW.source_type = 'return')    OR\n     (NEW.movement_type = 'return_damage' AND NEW.source_type = 'return')   OR\n     (NEW.movement_type = 'stocktake'    AND NEW.source_type IN ('stocktake','adjustment')) OR\n     (NEW.movement_type = 'adjustment'   AND NEW.source_type = 'adjustment') OR\n     (NEW.movement_type = 'opening'      AND NEW.source_type = 'opening')\n)\nBEGIN SELECT RAISE(ABORT, 'مصدر الحركة غير مطابق لنوعها (INV-01)'); END"
+  },
+  {
+   "name": "trg_inventory_movements_audit_u",
+   "table": "inventory_movements",
+   "sql": "CREATE TRIGGER trg_inventory_movements_audit_u AFTER UPDATE ON inventory_movements\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'update', 'inventory_movements', NEW.id,\n          json_object('product_id', OLD.product_id, 'location_type', OLD.location_type, 'branch_id', OLD.branch_id,\n                      'movement_type', OLD.movement_type, 'qty', OLD.qty, 'source_type', OLD.source_type,\n                      'source_id', OLD.source_id, 'line_no', OLD.line_no, 'note', OLD.note,\n                      'movement_date', OLD.movement_date, 'status', OLD.status),\n          json_object('product_id', NEW.product_id, 'location_type', NEW.location_type, 'branch_id', NEW.branch_id,\n                      'movement_type', NEW.movement_type, 'qty', NEW.qty, 'source_type', NEW.source_type,\n                      'source_id', NEW.source_id, 'line_no', NEW.line_no, 'note', NEW.note,\n                      'movement_date', NEW.movement_date, 'status', NEW.status));\nEND"
+  },
+  {
+   "name": "trg_inventory_movements_audit_d",
+   "table": "inventory_movements",
+   "sql": "CREATE TRIGGER trg_inventory_movements_audit_d AFTER DELETE ON inventory_movements\nBEGIN\n  INSERT INTO audit_events (user_id, action, table_name, record_id, before_json, after_json)\n  VALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1), NULL), 'delete', 'inventory_movements', OLD.id,\n          json_object('product_id', OLD.product_id, 'location_type', OLD.location_type, 'branch_id', OLD.branch_id,\n                      'movement_type', OLD.movement_type, 'qty', OLD.qty, 'source_type', OLD.source_type,\n                      'source_id', OLD.source_id, 'line_no', OLD.line_no, 'note', OLD.note,\n                      'movement_date', OLD.movement_date, 'status', OLD.status), NULL);\nEND"
+  },
+  {
+   "name": "trg_products_audit_i",
+   "table": "products",
+   "sql": "CREATE TRIGGER trg_products_audit_i AFTER INSERT ON products\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','products',NEW.id,NULL,json_object('barcode',NEW.barcode,'name',NEW.name,'category_id',NEW.category_id,'unit_id',NEW.unit_id,'wholesale_price',NEW.wholesale_price,'retail_price',NEW.retail_price,'last_sale_price',NEW.last_sale_price,'color',NEW.color,'is_active',NEW.is_active)); END"
+  },
+  {
+   "name": "trg_categories_audit_i",
+   "table": "categories",
+   "sql": "CREATE TRIGGER trg_categories_audit_i AFTER INSERT ON categories\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','categories',NEW.id,NULL,json_object('name',NEW.name,'color',NEW.color,'sort_order',NEW.sort_order,'is_active',NEW.is_active)); END"
+  },
+  {
+   "name": "trg_units_audit_i",
+   "table": "units",
+   "sql": "CREATE TRIGGER trg_units_audit_i AFTER INSERT ON units\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','units',NEW.id,NULL,json_object('name',NEW.name,'is_active',NEW.is_active)); END"
+  },
+  {
+   "name": "trg_customers_audit_i",
+   "table": "customers",
+   "sql": "CREATE TRIGGER trg_customers_audit_i AFTER INSERT ON customers\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','customers',NEW.id,NULL,json_object('name',NEW.name,'phone',NEW.phone,'is_active',NEW.is_active)); END"
+  },
+  {
+   "name": "trg_workers_audit_i",
+   "table": "workers",
+   "sql": "CREATE TRIGGER trg_workers_audit_i AFTER INSERT ON workers\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','workers',NEW.id,NULL,json_object('name',NEW.name,'daily_wage',NEW.daily_wage,'monthly_salary',NEW.monthly_salary,'is_active',NEW.is_active)); END"
+  },
+  {
+   "name": "trg_branches_audit_i",
+   "table": "branches",
+   "sql": "CREATE TRIGGER trg_branches_audit_i AFTER INSERT ON branches\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','branches',NEW.id,NULL,json_object('name',NEW.name,'is_active',NEW.is_active)); END"
+  },
+  {
+   "name": "trg_users_audit_i",
+   "table": "users",
+   "sql": "CREATE TRIGGER trg_users_audit_i AFTER INSERT ON users\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','users',NEW.id,NULL,json_object('username',NEW.username,'is_owner',NEW.is_owner,'is_active',NEW.is_active)); END"
+  },
+  {
+   "name": "trg_permissions_audit_i",
+   "table": "permissions",
+   "sql": "CREATE TRIGGER trg_permissions_audit_i AFTER INSERT ON permissions\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','permissions',NEW.id,NULL,json_object('permission_code',NEW.permission_code,'granted',NEW.granted)); END"
+  },
+  {
+   "name": "trg_invoices_audit_i",
+   "table": "invoices",
+   "sql": "CREATE TRIGGER trg_invoices_audit_i AFTER INSERT ON invoices\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','invoices',NEW.id,NULL,json_object('invoice_no',NEW.invoice_no,'invoice_type',NEW.invoice_type,'payment_method',NEW.payment_method,'customer_id',NEW.customer_id,'invoice_date',NEW.invoice_date,'total',NEW.total,'paid',NEW.paid,'credit_used',NEW.credit_used,'debt_added',NEW.debt_added,'status',NEW.status,'edit_open',NEW.edit_open)); END"
+  },
+  {
+   "name": "trg_invoice_lines_audit_i",
+   "table": "invoice_lines",
+   "sql": "CREATE TRIGGER trg_invoice_lines_audit_i AFTER INSERT ON invoice_lines\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','invoice_lines',NEW.id,NULL,json_object('invoice_id',NEW.invoice_id,'line_no',NEW.line_no,'product_id',NEW.product_id,'qty',NEW.qty,'unit_price',NEW.unit_price,'line_total',NEW.line_total)); END"
+  },
+  {
+   "name": "trg_payments_audit_i",
+   "table": "payments",
+   "sql": "CREATE TRIGGER trg_payments_audit_i AFTER INSERT ON payments\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','payments',NEW.id,NULL,json_object('customer_id',NEW.customer_id,'invoice_id',NEW.invoice_id,'amount',NEW.amount,'pay_date',NEW.pay_date,'note',NEW.note)); END"
+  },
+  {
+   "name": "trg_customer_transactions_audit_i",
+   "table": "customer_transactions",
+   "sql": "CREATE TRIGGER trg_customer_transactions_audit_i AFTER INSERT ON customer_transactions\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','customer_transactions',NEW.id,NULL,json_object('customer_id',NEW.customer_id,'tx_date',NEW.tx_date,'tx_type',NEW.tx_type,'direction',NEW.direction,'amount',NEW.amount,'invoice_id',NEW.invoice_id,'payment_id',NEW.payment_id,'return_id',NEW.return_id,'source_type',NEW.source_type,'source_id',NEW.source_id)); END"
+  },
+  {
+   "name": "trg_returns_audit_i",
+   "table": "returns",
+   "sql": "CREATE TRIGGER trg_returns_audit_i AFTER INSERT ON returns\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','returns',NEW.id,NULL,json_object('customer_id',NEW.customer_id,'invoice_id',NEW.invoice_id,'product_id',NEW.product_id,'qty',NEW.qty,'compensation_price',NEW.compensation_price,'total',NEW.total,'waste_id',NEW.waste_id,'return_date',NEW.return_date)); END"
+  },
+  {
+   "name": "trg_inventory_movements_audit_i",
+   "table": "inventory_movements",
+   "sql": "CREATE TRIGGER trg_inventory_movements_audit_i AFTER INSERT ON inventory_movements\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','inventory_movements',NEW.id,NULL,json_object('product_id',NEW.product_id,'location_type',NEW.location_type,'branch_id',NEW.branch_id,'movement_type',NEW.movement_type,'qty',NEW.qty,'source_type',NEW.source_type,'source_id',NEW.source_id,'line_no',NEW.line_no)); END"
+  },
+  {
+   "name": "trg_production_entries_audit_i",
+   "table": "production_entries",
+   "sql": "CREATE TRIGGER trg_production_entries_audit_i AFTER INSERT ON production_entries\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','production_entries',NEW.id,NULL,json_object('worker_id',NEW.worker_id,'product_id',NEW.product_id,'entry_date',NEW.entry_date,'qty',NEW.qty,'unit_id',NEW.unit_id,'result_qty',NEW.result_qty,'flour_bags',NEW.flour_bags,'extra_amount',NEW.extra_amount,'packing_amount',NEW.packing_amount)); END"
+  },
+  {
+   "name": "trg_transfer_headers_audit_i",
+   "table": "transfer_headers",
+   "sql": "CREATE TRIGGER trg_transfer_headers_audit_i AFTER INSERT ON transfer_headers\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','transfer_headers',NEW.id,NULL,json_object('transfer_no',NEW.transfer_no,'branch_id',NEW.branch_id,'transfer_date',NEW.transfer_date,'status',NEW.status)); END"
+  },
+  {
+   "name": "trg_waste_audit_i",
+   "table": "waste",
+   "sql": "CREATE TRIGGER trg_waste_audit_i AFTER INSERT ON waste\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','waste',NEW.id,NULL,json_object('product_id',NEW.product_id,'location_type',NEW.location_type,'branch_id',NEW.branch_id,'qty',NEW.qty,'waste_source',NEW.waste_source,'return_id',NEW.return_id,'waste_date',NEW.waste_date)); END"
+  },
+  {
+   "name": "trg_stocktakes_audit_i",
+   "table": "stocktakes",
+   "sql": "CREATE TRIGGER trg_stocktakes_audit_i AFTER INSERT ON stocktakes\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','stocktakes',NEW.id,NULL,json_object('location_type',NEW.location_type,'branch_id',NEW.branch_id,'stocktake_date',NEW.stocktake_date,'status',NEW.status,'approved_by',NEW.approved_by)); END"
+  },
+  {
+   "name": "trg_adjustments_audit_i",
+   "table": "adjustments",
+   "sql": "CREATE TRIGGER trg_adjustments_audit_i AFTER INSERT ON adjustments\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','adjustments',NEW.id,NULL,json_object('location_type',NEW.location_type,'branch_id',NEW.branch_id,'product_id',NEW.product_id,'qty_delta',NEW.qty_delta,'reason',NEW.reason,'stocktake_id',NEW.stocktake_id,'adjustment_date',NEW.adjustment_date)); END"
+  },
+  {
+   "name": "trg_attendance_audit_i",
+   "table": "attendance",
+   "sql": "CREATE TRIGGER trg_attendance_audit_i AFTER INSERT ON attendance\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','attendance',NEW.id,NULL,json_object('worker_id',NEW.worker_id,'work_date',NEW.work_date,'status',NEW.status)); END"
+  },
+  {
+   "name": "trg_worker_advances_audit_i",
+   "table": "worker_advances",
+   "sql": "CREATE TRIGGER trg_worker_advances_audit_i AFTER INSERT ON worker_advances\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','worker_advances',NEW.id,NULL,json_object('worker_id',NEW.worker_id,'amount',NEW.amount,'advance_date',NEW.advance_date)); END"
+  },
+  {
+   "name": "trg_worker_settlements_audit_i",
+   "table": "worker_settlements",
+   "sql": "CREATE TRIGGER trg_worker_settlements_audit_i AFTER INSERT ON worker_settlements\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','worker_settlements',NEW.id,NULL,json_object('worker_id',NEW.worker_id,'settlement_date',NEW.settlement_date,'total_wages',NEW.total_wages,'total_applied',NEW.total_applied,'balance_after',NEW.balance_after,'status',NEW.status)); END"
+  },
+  {
+   "name": "trg_settlement_days_audit_i",
+   "table": "settlement_days",
+   "sql": "CREATE TRIGGER trg_settlement_days_audit_i AFTER INSERT ON settlement_days\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','settlement_days',NEW.id,NULL,json_object('settlement_id',NEW.settlement_id,'worker_id',NEW.worker_id,'work_date',NEW.work_date,'wage_amount',NEW.wage_amount)); END"
+  },
+  {
+   "name": "trg_worker_payments_audit_i",
+   "table": "worker_payments",
+   "sql": "CREATE TRIGGER trg_worker_payments_audit_i AFTER INSERT ON worker_payments\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','worker_payments',NEW.id,NULL,json_object('worker_id',NEW.worker_id,'amount',NEW.amount,'pay_date',NEW.pay_date)); END"
+  },
+  {
+   "name": "trg_worker_adjustments_audit_i",
+   "table": "worker_adjustments",
+   "sql": "CREATE TRIGGER trg_worker_adjustments_audit_i AFTER INSERT ON worker_adjustments\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','worker_adjustments',NEW.id,NULL,json_object('worker_id',NEW.worker_id,'amount',NEW.amount,'reason',NEW.reason,'related_settlement_id',NEW.related_settlement_id,'adjustment_date',NEW.adjustment_date,'approved_by',NEW.approved_by)); END"
+  },
+  {
+   "name": "trg_expenses_audit_i",
+   "table": "expenses",
+   "sql": "CREATE TRIGGER trg_expenses_audit_i AFTER INSERT ON expenses\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','expenses',NEW.id,NULL,json_object('expense_date',NEW.expense_date,'name',NEW.name,'amount',NEW.amount,'status',NEW.status,'source_type',NEW.source_type,'source_id',NEW.source_id,'line_no',NEW.line_no)); END"
+  },
+  {
+   "name": "trg_cash_actual_audit_i",
+   "table": "cash_actual",
+   "sql": "CREATE TRIGGER trg_cash_actual_audit_i AFTER INSERT ON cash_actual\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','cash_actual',NEW.id,NULL,json_object('entry_date',NEW.entry_date,'location_type',NEW.location_type,'branch_id',NEW.branch_id,'amount',NEW.amount)); END"
+  },
+  {
+   "name": "trg_other_income_audit_i",
+   "table": "other_income",
+   "sql": "CREATE TRIGGER trg_other_income_audit_i AFTER INSERT ON other_income\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','other_income',NEW.id,NULL,json_object('income_date',NEW.income_date,'amount',NEW.amount,'description',NEW.description,'entity_name',NEW.entity_name,'status',NEW.status)); END"
+  },
+  {
+   "name": "trg_perm_attendance_add",
+   "table": "attendance",
+   "sql": "CREATE TRIGGER trg_perm_attendance_add BEFORE INSERT ON attendance\nWHEN NOT (EXISTS(SELECT 1 FROM users u WHERE u.id=(SELECT user_id FROM app_session WHERE id=1) AND u.is_owner=1 AND u.is_active=1) OR EXISTS(SELECT 1 FROM permissions p WHERE p.user_id=(SELECT user_id FROM app_session WHERE id=1) AND p.permission_code='attendance.add' AND p.granted=1)) BEGIN SELECT RAISE(ABORT,'لا صلاحية: attendance.add'); END"
+  },
+  {
+   "name": "trg_perm_attendance_edit",
+   "table": "attendance",
+   "sql": "CREATE TRIGGER trg_perm_attendance_edit BEFORE UPDATE ON attendance\nWHEN NOT (EXISTS(SELECT 1 FROM users u WHERE u.id=(SELECT user_id FROM app_session WHERE id=1) AND u.is_owner=1 AND u.is_active=1) OR EXISTS(SELECT 1 FROM permissions p WHERE p.user_id=(SELECT user_id FROM app_session WHERE id=1) AND p.permission_code='attendance.edit' AND p.granted=1)) BEGIN SELECT RAISE(ABORT,'لا صلاحية: attendance.edit'); END"
+  },
+  {
+   "name": "trg_perm_attendance_delete",
+   "table": "attendance",
+   "sql": "CREATE TRIGGER trg_perm_attendance_delete BEFORE DELETE ON attendance\nWHEN NOT (EXISTS(SELECT 1 FROM users u WHERE u.id=(SELECT user_id FROM app_session WHERE id=1) AND u.is_owner=1 AND u.is_active=1) OR EXISTS(SELECT 1 FROM permissions p WHERE p.user_id=(SELECT user_id FROM app_session WHERE id=1) AND p.permission_code='attendance.delete' AND p.granted=1)) BEGIN SELECT RAISE(ABORT,'لا صلاحية: attendance.delete'); END"
+  },
+  {
+   "name": "trg_daily_reports_audit_i",
+   "table": "daily_reports",
+   "sql": "CREATE TRIGGER trg_daily_reports_audit_i AFTER INSERT ON daily_reports\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'insert','daily_reports',NEW.id,NULL,json_object('report_date',NEW.report_date,'location_type',NEW.location_type,'branch_id',NEW.branch_id,'status',NEW.status,'equation_code',NEW.equation_code,'inputs_json',NEW.inputs_json,'outputs_json',NEW.outputs_json,'computed_by',NEW.computed_by)); END"
+  },
+  {
+   "name": "trg_daily_reports_audit_u",
+   "table": "daily_reports",
+   "sql": "CREATE TRIGGER trg_daily_reports_audit_u AFTER UPDATE ON daily_reports\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'update','daily_reports',NEW.id,json_object('report_date',OLD.report_date,'location_type',OLD.location_type,'branch_id',OLD.branch_id,'status',OLD.status,'equation_code',OLD.equation_code,'inputs_json',OLD.inputs_json,'outputs_json',OLD.outputs_json,'computed_by',OLD.computed_by),json_object('report_date',NEW.report_date,'location_type',NEW.location_type,'branch_id',NEW.branch_id,'status',NEW.status,'equation_code',NEW.equation_code,'inputs_json',NEW.inputs_json,'outputs_json',NEW.outputs_json,'computed_by',NEW.computed_by)); END"
+  },
+  {
+   "name": "trg_daily_reports_audit_d",
+   "table": "daily_reports",
+   "sql": "CREATE TRIGGER trg_daily_reports_audit_d AFTER DELETE ON daily_reports\nBEGIN INSERT INTO audit_events(user_id,action,table_name,record_id,before_json,after_json)\nVALUES (COALESCE((SELECT user_id FROM app_session WHERE id=1),NULL),'delete','daily_reports',OLD.id,json_object('report_date',OLD.report_date,'location_type',OLD.location_type,'branch_id',OLD.branch_id,'status',OLD.status,'equation_code',OLD.equation_code,'inputs_json',OLD.inputs_json,'outputs_json',OLD.outputs_json,'computed_by',OLD.computed_by),NULL); END"
+  }
+ ],
+ "views": [
+  {
+   "name": "v_stock_balance",
+   "sql": "CREATE VIEW v_stock_balance AS\nSELECT product_id, location_type, branch_id, SUM(qty) AS qty\nFROM inventory_movements\nGROUP BY product_id, location_type, branch_id"
+  }
+ ],
+ "indexes_sql": [
+  {
+   "name": "ux_conversion",
+   "sql": "CREATE UNIQUE INDEX ux_conversion ON conversion_rules (COALESCE(product_id,0), from_unit_id, to_unit_id)"
+  },
+  {
+   "name": "ux_waste_return",
+   "sql": "CREATE UNIQUE INDEX ux_waste_return ON waste (return_id) WHERE return_id IS NOT NULL"
+  },
+  {
+   "name": "ux_stocktake_day",
+   "sql": "CREATE UNIQUE INDEX ux_stocktake_day\n  ON stocktakes (location_type, COALESCE(branch_id,0), stocktake_date)"
+  },
+  {
+   "name": "ux_expenses_source",
+   "sql": "CREATE UNIQUE INDEX ux_expenses_source ON expenses (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_cash_actual_day",
+   "sql": "CREATE UNIQUE INDEX ux_cash_actual_day\n  ON cash_actual (location_type, COALESCE(branch_id,0), entry_date)"
+  },
+  {
+   "name": "ux_daily_reports_day",
+   "sql": "CREATE UNIQUE INDEX ux_daily_reports_day\n  ON daily_reports (location_type, COALESCE(branch_id,0), report_date)"
+  },
+  {
+   "name": "ix_audit_table",
+   "sql": "CREATE INDEX ix_audit_table ON audit_events (table_name, record_id)"
+  },
+  {
+   "name": "ix_audit_time",
+   "sql": "CREATE INDEX ix_audit_time ON audit_events (event_time)"
+  },
+  {
+   "name": "ix_invoice_lines",
+   "sql": "CREATE INDEX ix_invoice_lines ON invoice_lines (invoice_id)"
+  },
+  {
+   "name": "ix_cust_tx",
+   "sql": "CREATE INDEX ix_cust_tx ON customer_transactions (customer_id, tx_date)"
+  },
+  {
+   "name": "ix_payments_cust",
+   "sql": "CREATE INDEX ix_payments_cust ON payments (customer_id, pay_date)"
+  },
+  {
+   "name": "ix_expenses_date",
+   "sql": "CREATE INDEX ix_expenses_date ON expenses (expense_date)"
+  },
+  {
+   "name": "ix_prod_worker",
+   "sql": "CREATE INDEX ix_prod_worker ON production_entries (worker_id, entry_date)"
+  },
+  {
+   "name": "ix_prod_product",
+   "sql": "CREATE INDEX ix_prod_product ON production_entries (product_id, entry_date)"
+  },
+  {
+   "name": "ix_transfer_lines",
+   "sql": "CREATE INDEX ix_transfer_lines ON transfer_lines (header_id)"
+  },
+  {
+   "name": "ix_stocktake_lines",
+   "sql": "CREATE INDEX ix_stocktake_lines ON stocktake_lines (stocktake_id)"
+  },
+  {
+   "name": "ix_cash_actual_date",
+   "sql": "CREATE INDEX ix_cash_actual_date ON cash_actual (entry_date)"
+  },
+  {
+   "name": "ix_daily_reports_date",
+   "sql": "CREATE INDEX ix_daily_reports_date ON daily_reports (report_date)"
+  },
+  {
+   "name": "ix_waste_product",
+   "sql": "CREATE INDEX ix_waste_product ON waste (product_id, waste_date)"
+  },
+  {
+   "name": "ix_returns_cust",
+   "sql": "CREATE INDEX ix_returns_cust ON returns (customer_id, return_date)"
+  },
+  {
+   "name": "ux_payments_source",
+   "sql": "CREATE UNIQUE INDEX ux_payments_source ON payments (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_returns_source",
+   "sql": "CREATE UNIQUE INDEX ux_returns_source ON returns (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_waste_source",
+   "sql": "CREATE UNIQUE INDEX ux_waste_source ON waste (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_adjustments_source",
+   "sql": "CREATE UNIQUE INDEX ux_adjustments_source ON adjustments (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_other_income_source",
+   "sql": "CREATE UNIQUE INDEX ux_other_income_source ON other_income (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_worker_advances_source",
+   "sql": "CREATE UNIQUE INDEX ux_worker_advances_source ON worker_advances (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_worker_payments_source",
+   "sql": "CREATE UNIQUE INDEX ux_worker_payments_source ON worker_payments (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_worker_settlements_source",
+   "sql": "CREATE UNIQUE INDEX ux_worker_settlements_source ON worker_settlements (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_worker_adjustments_source",
+   "sql": "CREATE UNIQUE INDEX ux_worker_adjustments_source ON worker_adjustments (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_production_entries_source",
+   "sql": "CREATE UNIQUE INDEX ux_production_entries_source ON production_entries (source_type, source_id, line_no) WHERE source_id IS NOT NULL"
+  },
+  {
+   "name": "ux_inv_mov_source",
+   "sql": "CREATE UNIQUE INDEX ux_inv_mov_source ON \"inventory_movements\"\n  (source_type, source_id, line_no, location_type, COALESCE(branch_id,0))"
+  },
+  {
+   "name": "ix_inv_mov_loc",
+   "sql": "CREATE INDEX ix_inv_mov_loc ON inventory_movements (location_type, branch_id, product_id)"
+  },
+  {
+   "name": "ix_inv_mov_date",
+   "sql": "CREATE INDEX ix_inv_mov_date ON inventory_movements (movement_date)"
+  }
+ ]
+}
