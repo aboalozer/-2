@@ -10,9 +10,10 @@ import com.alamer.bakery.ui.theme.AlamerTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val container = (application as AlAmerApplication).container
         setContent {
             AlamerTheme {
-                AppRoot()
+                AppRoot(container)
             }
         }
     }

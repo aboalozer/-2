@@ -42,6 +42,11 @@ import androidx.navigation.compose.rememberNavController
 import com.alamer.bakery.domain.session.SessionPermissions
 import com.alamer.bakery.ui.PlaceholderScreen
 import kotlinx.coroutines.launch
+import com.alamer.bakery.AlAmerContainer
+import com.alamer.bakery.ui.screens.SettingsScreen
+import com.alamer.bakery.ui.screens.QuickSaleScreen
+import com.alamer.bakery.ui.screens.ProductionScreen
+import com.alamer.bakery.ui.screens.WorkerLedgerScreen
 
 /** بطاقة من بطاقات الرئيسية (عمودان) — عنوان وأيقونة فقط؛ بلا أرقام أو منطق مالي. */
 data class HomeCard(
@@ -121,7 +126,7 @@ val drawerEntries: List<DrawerEntry> = listOf(
 /** الجذر: تنقل أساسي يعمل + قائمة جانبية واعية بالصلاحيات (قالب هيكلي — بلا أرقام وهمية). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(session: SessionPermissions = SessionPermissions.OWNER) {
+fun AppRoot(container: AlAmerContainer, session: SessionPermissions = SessionPermissions.OWNER) {
     val navController: NavHostController = rememberNavController()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -177,11 +182,17 @@ fun AppRoot(session: SessionPermissions = SessionPermissions.OWNER) {
                 composable(Routes.HOME) {
                     HomeScreen(onOpen = { navController.navigate(it) })
                 }
-                Routes.titles.forEach { (route, titleStage) ->
-                    composable(route) {
-                        PlaceholderScreen(title = titleStage.first, stage = titleStage.second)
+                composable(Routes.SETTINGS) { SettingsScreen(container) }
+                composable(Routes.SALE) { QuickSaleScreen(container) }
+                composable(Routes.PRODUCTION) { ProductionScreen(container) }
+                composable(Routes.WORKERS) { WorkerLedgerScreen(container) }
+                (Routes.titles.keys - setOf(Routes.SETTINGS, Routes.SALE, Routes.PRODUCTION, Routes.WORKERS))
+                    .forEach { route ->
+                        val titleStage = Routes.titles[route]!!
+                        composable(route) {
+                            PlaceholderScreen(title = titleStage.first, stage = titleStage.second)
+                        }
                     }
-                }
             }
         }
     }
