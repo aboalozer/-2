@@ -117,8 +117,8 @@ class JdbcT11Test {
             createExpenseViaSql(conn, "req-x", "مصروف")
             JdbcTestDb.exec(
                 conn,
-                "INSERT INTO payments (pay_date, amount, created_by, created_at, request_id) " +
-                    "VALUES ('2026-12-19',50,1,'2026-12-19 10:00:00','req-x')",
+                "INSERT INTO payments (customer_id, pay_date, amount, created_by, created_at, request_id) " +
+                    "VALUES (1,'2026-12-19',50,1,'2026-12-19 10:00:00','req-x')",
             )
             assertEquals("1", JdbcTestDb.scalar(conn, "SELECT count(*) FROM payments WHERE request_id='req-x'"))
         }

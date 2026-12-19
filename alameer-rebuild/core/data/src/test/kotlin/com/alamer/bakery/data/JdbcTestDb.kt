@@ -22,6 +22,9 @@ object JdbcTestDb {
             st.execute("PRAGMA foreign_keys = ON")
             ReferenceSchemaSql.REFERENCE_DDL.forEach { st.execute(it) }
             ReferenceSchemaSql.ADDITIONS_DDL.forEach { st.execute(it) }
+            st.execute("INSERT INTO users (username, is_owner, is_active) VALUES ('owner', 1, 1)")
+            st.execute("INSERT INTO app_session (id, user_id) VALUES (1, 1)")
+            st.execute("INSERT INTO customers (name) VALUES ('عميل افتراضي')")
         }
         return conn
     }

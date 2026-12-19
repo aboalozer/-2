@@ -41,8 +41,39 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Run domain tests and build debug APK
-        run: ./gradlew :core:domain:test :app:assembleDebug --no-daemon --stacktrace
+      - name: Run domain and data tests and build debug APK
+        run: ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Report JUnit test counts
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          for module, pattern in (
+              ("core:domain:test", "core/domain/build/test-results/test/*.xml"),
+              ("core:data:testDebugUnitTest", "core/data/build/test-results/testDebugUnitTest/*.xml"),
+          ):
+              tests = failures = errors = skipped = 0
+              for path in glob.glob(pattern):
+                  root = ET.parse(path).getroot()
+                  tests += int(root.attrib.get("tests", 0))
+                  failures += int(root.attrib.get("failures", 0))
+                  errors += int(root.attrib.get("errors", 0))
+                  skipped += int(root.attrib.get("skipped", 0))
+              print(f"{module}: tests={tests} failures={failures} errors={errors} skipped={skipped}")
+          PY
+
+      - name: Upload JUnit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-test-results
+          path: |
+            alameer-rebuild/core/domain/build/test-results/test/
+            alameer-rebuild/core/data/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

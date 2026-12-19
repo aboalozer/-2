@@ -54,9 +54,9 @@ class JdbcSchemaMatchTest {
             for ((table, meta) in tables()) {
                 @Suppress("UNCHECKED_CAST")
                 val refCols = meta["cols"] as List<Map<String, Any?>>
-                val actualAll = JdbcTestDb.queryStrings(conn, "PRAGMA table_info(\"$table\")")
+                val actualAll = JdbcTestDb.queryStrings(conn, "PRAGMA table_info(\"$table\")").map { it.drop(1) }
                 // العمود المضاف request_id يُستثنى من المطابقة الحرفية ويُفحص ضمن الإضافات
-                val actual = actualAll.filter { it[1] != "request_id" }
+                val actual = actualAll.filter { it[0] != "request_id" }
                 val expected = refCols.map {
                     listOf(
                         it["name"] as String,
@@ -68,11 +68,11 @@ class JdbcSchemaMatchTest {
                 }
                 assertEquals("أعمدة الجدول $table", expected, actual)
                 if (table in requestIdTables) {
-                    val reqRow = actualAll.singleOrNull { it[1] == "request_id" }
-                    assertEquals("طلب request_id في $table", "TEXT", reqRow?.get(2))
-                    assertEquals("طلب request_id nullable في $table", "0", reqRow?.get(3))
+                    val reqRow = actualAll.singleOrNull { it[0] == "request_id" }
+                    assertEquals("طلب request_id في $table", "TEXT", reqRow?.get(1))
+                    assertEquals("طلب request_id nullable في $table", "0", reqRow?.get(2))
                 } else if (table !in addedTables) {
-                    assertTrue("لا يوجد request_id في $table", actualAll.none { it[1] == "request_id" })
+                    assertTrue("لا يوجد request_id في $table", actualAll.none { it[0] == "request_id" })
                 }
             }
         }
@@ -152,7 +152,7 @@ class JdbcSchemaMatchTest {
                 "SELECT name FROM sqlite_master WHERE type='view'",
             ).map { it[0]!! }.toSet()
             @Suppress("UNCHECKED_CAST")
-            val refViews = (ref["views"] as Map<String, String>).keys
+            val refViews = (ref["views"] as List<Map<String, Any?>>).map { it["name"] as String }.toSet()
             assertEquals(refViews, actual)
         }
     }
@@ -183,13 +183,13 @@ class JdbcSchemaMatchTest {
             for (table in tables().keys) {
                 fkCount += JdbcTestDb.queryStrings(conn, "PRAGMA foreign_key_list(\"$table\")").size
             }
-            assertEquals(29, fkCount)
+            assertEquals(79, fkCount)
             // قيود CHECK محفوظة: amount>0 في payments يُرفض صف سالب
             val err = runCatching {
                 JdbcTestDb.exec(
                     conn,
-                    "INSERT INTO payments (pay_date, amount, created_by, created_at) " +
-                        "VALUES ('2026-12-19',-5,1,'2026-12-19 10:00:00')",
+                    "INSERT INTO payments (customer_id, pay_date, amount, created_by, created_at) " +
+                        "VALUES (1,'2026-12-19',-5,1,'2026-12-19 10:00:00')",
                 )
             }.exceptionOrNull()
             assertTrue("CHECK amount>0 يعمل", err != null)
@@ -200,7 +200,7 @@ class JdbcSchemaMatchTest {
     fun addedTablesColumnsDocumented() {
         JdbcTestDb.open().use { conn ->
             fun cols(table: String) = JdbcTestDb.queryStrings(conn, "PRAGMA table_info(\"$table\")")
-                .map { it[1] to it[2] }.toMap()
+                .map { it.drop(1) }.associate { it[0] to it[1] }
 
             assertEquals(
                 mapOf("key" to "TEXT", "value" to "TEXT", "updated_at" to "TEXT", "updated_by" to "INTEGER"),

@@ -1,0 +1,19 @@
+package com.alamer.bakery.data.db.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import com.alamer.bakery.data.db.entity.InvoiceLinesEntity
+import com.alamer.bakery.data.db.entity.InvoicesEntity
+
+@Dao
+interface InvoiceDao {
+    @Insert
+    fun insertInvoice(invoice: InvoicesEntity): Long
+
+    @Insert
+    fun insertLine(line: InvoiceLinesEntity): Long
+
+    @Query("SELECT * FROM invoices WHERE id = :id")
+    fun findById(id: Long): InvoicesEntity?
+}

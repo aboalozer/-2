@@ -35,7 +35,7 @@ class RoomWiringTest {
         db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
             AppDatabase::class.java,
-        ).allowMainThreadQueries().build()
+        ).addCallback(AppDatabase.SCHEMA_CALLBACK).allowMainThreadQueries().build()
     }
 
     @After
@@ -46,10 +46,16 @@ class RoomWiringTest {
         val tables = db.openHelper.writableDatabase
             .query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
             .use { c ->
-                buildList { while (c.moveToNext()) add(c.getString(0)) }
+                buildList {
+                    while (c.moveToNext()) {
+                        val name = c.getString(0)
+                        if (name != "android_metadata") add(name)
+                    }
+                }
             }
-        // 36 مرجعية + 5 مضافات = 41 (بلا sqlite_sequence)
-        assertEquals(41, tables.size)
+        // room_master_table داخلي؛ الجداول التطبيقية 36 مرجعية + 5 مضافات = 41.
+        assertEquals(41, tables.count { it != "room_master_table" })
+        assertTrue(tables.contains("room_master_table"))
         listOf(
             "invoices", "payments", "expenses", "customers", "users",
             "shop_settings", "import_batches", "external_ids", "import_conflicts", "create_request_results",
@@ -61,8 +67,6 @@ class RoomWiringTest {
             .use { c -> c.moveToFirst(); c.getInt(0) }
         assertEquals(140, trigCount)
 
-        // room_master_table موجودة (سجل Room الداخلي)
-        assertTrue(tables.contains("room_master_table"))
     }
 
     @Test
@@ -102,7 +106,7 @@ class RoomWiringTest {
     @Test
     fun shopSettingsDaoRoundTrip() {
         db.openHelper.writableDatabase.execSQL(
-            "INSERT INTO shop_settings (key, value, updated_at, updated_by) VALUES ('name','مخبز العامر','2026-12-19 10:00:00',1)",
+            "INSERT INTO shop_settings (key, value, updated_at, updated_by) VALUES ('name','مخبز العامر','2026-12-19 10:00:00',NULL)",
         )
         val v = db.shopSettingsDao()
         assertNotNull(v)
