@@ -3,17 +3,21 @@ package com.alamer.bakery.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,14 +28,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.alamer.bakery.AlAmerContainer
 import com.alamer.bakery.data.repository.ProductionEntryRequest
-import com.alamer.bakery.data.repository.SaleLineRequest
-import com.alamer.bakery.data.repository.SaleRequest
 import com.alamer.bakery.domain.format.Money
+import com.alamer.bakery.ui.theme.AlamerBackground
+import com.alamer.bakery.ui.theme.AlamerBorder
+import com.alamer.bakery.ui.theme.AlamerHeaderSubtitle
+import com.alamer.bakery.ui.theme.AlamerPrimary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,6 +49,16 @@ import java.util.UUID
 
 private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 private val dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+@Composable
+private fun AlamerSectionHeader(title: String, subtitle: String) {
+    Surface(color = AlamerPrimary, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 18.dp)) {
+            Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = AlamerHeaderSubtitle, fontSize = 12.sp)
+        }
+    }
+}
 
 @Composable
 fun SettingsScreen(container: AlAmerContainer) {
@@ -56,142 +73,30 @@ fun SettingsScreen(container: AlAmerContainer) {
         phone = container.shopSettingsRepository.get("shop_phone").orEmpty()
         showPrevious = container.shopSettingsRepository.get("show_previous_balance")?.lowercase() in listOf("1", "true", "on")
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("الإعدادات")
-        OutlinedTextField(name, { name = it }, label = { Text("اسم المحل") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(address, { address = it }, label = { Text("العنوان") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(phone, { phone = it }, label = { Text("الهاتف") }, modifier = Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(showPrevious, { showPrevious = it })
-            Text("إظهار الرصيد السابق عند عدم الصفر")
-        }
-        Button(onClick = {
-            val now = LocalDateTime.now().format(dateTimeFormatter)
-            container.shopSettingsRepository.put("shop_name", name, null, now)
-            container.shopSettingsRepository.put("shop_address", address, null, now)
-            container.shopSettingsRepository.put("shop_phone", phone, null, now)
-            container.shopSettingsRepository.put("show_previous_balance", if (showPrevious) "1" else "0", null, now)
-            message = "تم حفظ الإعدادات"
-        }) { Text("حفظ") }
-        if (message.isNotEmpty()) Text(message)
-    }
-}
-
-private data class SaleLineUi(
-    val productId: String = "",
-    val quantity: String = "",
-    val unitPrice: String = "",
-    val discount: String = "0",
-)
-
-@Composable
-fun QuickSaleScreen(container: AlAmerContainer) {
-    var invoiceNo by remember { mutableStateOf("") }
-    var customerId by remember { mutableStateOf("") }
-    var lines by remember { mutableStateOf(listOf(SaleLineUi())) }
-    var paymentMethod by remember { mutableStateOf("cash") }
-    var paid by remember { mutableStateOf("0") }
-    var message by remember { mutableStateOf("") }
-    var showPreviousSetting by remember { mutableStateOf(false) }
-    var previousBalance by remember { mutableStateOf<Long?>(null) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        showPreviousSetting = container.shopSettingsRepository.get("show_previous_balance")?.lowercase() in listOf("1", "true", "on")
-    }
-    LaunchedEffect(customerId) {
-        val id = customerId.toLongOrNull()
-        previousBalance = if (showPreviousSetting && id != null) withContext(Dispatchers.IO) {
-            container.database.customerBalanceDao().balance(id)
-        } else null
-    }
-
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("البيع السريع")
-        OutlinedTextField(invoiceNo, { invoiceNo = it }, label = { Text("رقم الفاتورة") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(customerId, { customerId = it }, label = { Text("معرّف العميل") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        if (showPreviousSetting && previousBalance != null && previousBalance != 0L) {
-            Text("الرصيد السابق: ${Money.money(kotlin.math.abs(previousBalance!!))}")
-        }
-        Text("طريقة الدفع")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(paymentMethod == "cash", { paymentMethod = "cash" }, label = { Text("نقدي") })
-            FilterChip(paymentMethod == "debt", { paymentMethod = "debt" }, label = { Text("آجل") })
-            FilterChip(paymentMethod == "partial", { paymentMethod = "partial" }, label = { Text("جزئي") })
-        }
-        if (paymentMethod == "partial") {
-            OutlinedTextField(paid, { paid = it }, label = { Text("المبلغ المدفوع") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        }
-        lines.forEachIndexed { index, line ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("السطر ${index + 1}")
-                    OutlinedTextField(
-                        line.productId,
-                        { value -> lines = lines.toMutableList().also { list -> list[index] = line.copy(productId = value) } },
-                        label = { Text("معرّف الصنف") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        line.quantity,
-                        { value -> lines = lines.toMutableList().also { list -> list[index] = line.copy(quantity = value) } },
-                        label = { Text("الكمية") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        line.unitPrice,
-                        { value -> lines = lines.toMutableList().also { list -> list[index] = line.copy(unitPrice = value) } },
-                        label = { Text("سعر الوحدة") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        line.discount,
-                        { value -> lines = lines.toMutableList().also { list -> list[index] = line.copy(discount = value) } },
-                        label = { Text("خصم ثابت للسطر") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { lines = lines + SaleLineUi() }) { Text("إضافة سطر") }
-            if (lines.size > 1) Button(onClick = { lines = lines.dropLast(1) }) { Text("حذف آخر سطر") }
-        }
-        Button(onClick = {
-            scope.launch {
-                try {
-                    val cId = customerId.toLongOrNull() ?: throw IllegalArgumentException("معرّف العميل مطلوب")
-                    val saleLines = lines.mapIndexed { index, line ->
-                        SaleLineRequest(
-                            index + 1,
-                            line.productId.toLongOrNull() ?: throw IllegalArgumentException("معرّف الصنف للسطر ${index + 1} غير صالح"),
-                            line.quantity.toLongOrNull() ?: throw IllegalArgumentException("كمية السطر ${index + 1} غير صالحة"),
-                            line.unitPrice.toLongOrNull() ?: throw IllegalArgumentException("سعر السطر ${index + 1} غير صالح"),
-                            line.discount.toLongOrNull() ?: throw IllegalArgumentException("الخصم السطر ${index + 1} غير صالح"),
-                        )
+    Column(Modifier.fillMaxSize().background(AlamerBackground)) {
+        AlamerSectionHeader("الإعدادات", "إدارة إعدادات المخبز")
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, AlamerBorder), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("اسم المحل") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(address, { address = it }, label = { Text("العنوان") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(phone, { phone = it }, label = { Text("الهاتف") }, modifier = Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(showPrevious, { showPrevious = it })
+                        Text("إظهار الرصيد السابق عند عدم الصفر")
                     }
-                    val request = SaleRequest(
-                        requestId = UUID.randomUUID().toString(),
-                        invoiceNo = invoiceNo,
-                        invoiceType = "retail",
-                        paymentMethod = paymentMethod,
-                        creditLabel = if (paymentMethod == "debt") "آجل" else null,
-                        customerId = cId,
-                        invoiceDate = LocalDate.now().format(dateFormatter),
-                        createdBy = 1,
-                        createdAt = LocalDateTime.now().format(dateTimeFormatter),
-                        paid = paid.toLongOrNull() ?: 0,
-                        creditUsed = 0,
-                        lines = saleLines,
-                    )
-                    val result = withContext(Dispatchers.IO) { container.saleRepository.create(request) }
-                    message = if (result.replayed) "تمت معالجة الطلب سابقاً ولم يُكرر الحفظ" else "تم حفظ الفاتورة بنجاح"
-                } catch (e: Exception) {
-                    message = e.message?.substringAfter(": ") ?: "تعذر حفظ الفاتورة"
+                    Button(onClick = {
+                        val now = LocalDateTime.now().format(dateTimeFormatter)
+                        container.shopSettingsRepository.put("shop_name", name, null, now)
+                        container.shopSettingsRepository.put("shop_address", address, null, now)
+                        container.shopSettingsRepository.put("shop_phone", phone, null, now)
+                        container.shopSettingsRepository.put("show_previous_balance", if (showPrevious) "1" else "0", null, now)
+                        message = "تم حفظ الإعدادات"
+                    }, modifier = Modifier.fillMaxWidth()) { Text("حفظ") }
+                    if (message.isNotEmpty()) Text(message)
                 }
             }
-        }) { Text("حفظ الفاتورة") }
-        if (message.isNotEmpty()) Text(message)
+        }
     }
 }
 
@@ -208,9 +113,12 @@ fun ProductionScreen(container: AlAmerContainer) {
     var entryDate by remember { mutableStateOf(LocalDate.now().format(dateFormatter)) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("الإنتاج اليومي")
-        OutlinedTextField(workerId, { workerId = it }, label = { Text("معرّف العامل") })
+    Column(Modifier.fillMaxSize().background(AlamerBackground)) {
+        AlamerSectionHeader("الإنتاج اليومي", "تسجيل إنتاج اليوم")
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, AlamerBorder), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(workerId, { workerId = it }, label = { Text("معرّف العامل") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(productId, { productId = it }, label = { Text("معرّف الصنف") })
         OutlinedTextField(entryDate, { entryDate = it }, label = { Text("التاريخ YYYY-MM-DD") })
         OutlinedTextField(quantity, { quantity = it }, label = { Text("الكمية") })
@@ -248,6 +156,9 @@ fun ProductionScreen(container: AlAmerContainer) {
             }
         }) { Text("حفظ الإنتاج") }
         if (message.isNotEmpty()) Text(message)
+                }
+            }
+        }
     }
 }
 
@@ -262,11 +173,12 @@ fun WorkerLedgerScreen(container: AlAmerContainer) {
             message = e.message ?: "تعذر تحميل كشف العمال"
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("كشف العمال")
+    Column(Modifier.fillMaxSize().background(AlamerBackground)) {
+        AlamerSectionHeader("كشف العمال", "أرصدة العمال للحظة العرض")
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (message.isNotEmpty()) Text(message)
         balances.forEach { balance ->
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, AlamerBorder), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Text("العامل ${balance.workerId}")
                     Text("باقي له: ${Money.money(balance.dueToWorker)}")
@@ -278,6 +190,7 @@ fun WorkerLedgerScreen(container: AlAmerContainer) {
             HorizontalDivider()
             Text("إجمالي باقي له: ${Money.money(balances.sumOf { it.dueToWorker })}")
             Text("إجمالي باقي عليه: ${Money.money(balances.sumOf { it.dueFromWorker })}")
+        }
         }
     }
 }

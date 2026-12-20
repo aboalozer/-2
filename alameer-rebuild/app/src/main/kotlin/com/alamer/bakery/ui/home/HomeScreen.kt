@@ -169,10 +169,13 @@ fun AppRoot(container: AlAmerContainer, session: SessionPermissions = SessionPer
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 )
             },
+            containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
             NavHost(
                 navController = navController,
@@ -198,7 +201,7 @@ fun AppRoot(container: AlAmerContainer, session: SessionPermissions = SessionPer
     }
 }
 
-/** الرئيسية: بطاقات في عمودين — التصميم الداكن المعتمد، بلا أرقام أو منطق مالي. */
+/** الرئيسية: بطاقات في عمودين ضمن نظام العامر المعتمد. */
 @Composable
 fun HomeScreen(onOpen: (String) -> Unit) {
     LazyVerticalGrid(
@@ -217,6 +220,7 @@ fun HomeScreen(onOpen: (String) -> Unit) {
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
                 Column(
                     modifier = Modifier
