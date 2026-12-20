@@ -68,12 +68,16 @@ fun SettingsScreen(container: AlAmerContainer) {
     var name by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var logo by remember { mutableStateOf("") }
+    var showShopInfo by remember { mutableStateOf(false) }
     var showPrevious by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         name = container.shopSettingsRepository.get("shop_name").orEmpty()
         address = container.shopSettingsRepository.get("shop_address").orEmpty()
         phone = container.shopSettingsRepository.get("shop_phone").orEmpty()
+        logo = container.shopSettingsRepository.get("shop_logo").orEmpty()
+        showShopInfo = container.shopSettingsRepository.get("show_shop_info")?.lowercase() in listOf("1", "true", "on")
         showPrevious = container.shopSettingsRepository.get("show_previous_balance")?.lowercase() in listOf("1", "true", "on")
     }
     Column(Modifier.fillMaxSize().background(AlamerBackground)) {
@@ -84,6 +88,11 @@ fun SettingsScreen(container: AlAmerContainer) {
                     OutlinedTextField(name, { name = it }, label = { Text("اسم المحل") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(address, { address = it }, label = { Text("العنوان") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(phone, { phone = it }, label = { Text("الهاتف") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(logo, { logo = it }, label = { Text("شعار المحل (رابط http/https أو data:image)") }, modifier = Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(showShopInfo, { showShopInfo = it })
+                        Text("إظهار بيانات المحل والشعار في الفواتير")
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(showPrevious, { showPrevious = it })
                         Text("إظهار الرصيد السابق عند عدم الصفر")
@@ -93,6 +102,8 @@ fun SettingsScreen(container: AlAmerContainer) {
                         container.shopSettingsRepository.put("shop_name", name, null, now)
                         container.shopSettingsRepository.put("shop_address", address, null, now)
                         container.shopSettingsRepository.put("shop_phone", phone, null, now)
+                        container.shopSettingsRepository.put("shop_logo", logo, null, now)
+                        container.shopSettingsRepository.put("show_shop_info", if (showShopInfo) "1" else "0", null, now)
                         container.shopSettingsRepository.put("show_previous_balance", if (showPrevious) "1" else "0", null, now)
                         message = "تم حفظ الإعدادات"
                     }, modifier = Modifier.fillMaxWidth()) { Text("حفظ") }

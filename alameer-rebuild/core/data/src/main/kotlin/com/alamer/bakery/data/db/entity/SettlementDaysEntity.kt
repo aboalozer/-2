@@ -22,6 +22,7 @@ import androidx.room.Index
         Index(value = ["created_by"], unique = false, name = "ix_settlement_days_created_by"),
         Index(value = ["worker_id"], unique = false, name = "ix_settlement_days_worker_id"),
         Index(value = ["settlement_id"], unique = false, name = "ix_settlement_days_settlement_id"),
+        Index(value = ["worker_id", "work_date"], unique = true, name = "ux_settlement_days_worker_work_date"),
     ],
 )
 data class SettlementDaysEntity(

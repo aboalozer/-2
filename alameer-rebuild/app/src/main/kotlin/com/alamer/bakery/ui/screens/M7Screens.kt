@@ -2,6 +2,10 @@ package com.alamer.bakery.ui.screens
 
 import android.content.Context
 import android.content.Intent
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +39,7 @@ import com.alamer.bakery.domain.printing.ShopPrintInfo
 import com.alamer.bakery.domain.printing.WorkerLedgerPrintData
 import com.alamer.bakery.domain.printing.WorkerPrintRow
 import com.alamer.bakery.domain.printing.AccountMovement
+import com.alamer.bakery.data.db.entity.InvoicesEntity
 import com.alamer.bakery.ui.theme.AlamerBackground
 import java.io.File
 import java.time.LocalDate
@@ -49,6 +54,57 @@ private fun openOfflineHtml(context: Context, html: String, name: String) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(view, "فتح التقرير"))
+}
+
+private fun offlineHtmlFile(context: Context, html: String, name: String): File {
+    val dir = File(context.cacheDir, "offline-html").apply { mkdirs() }
+    return File(dir, "$name.html").apply { writeText(html, Charsets.UTF_8) }
+}
+
+private fun shareOfflineHtml(context: Context, html: String, name: String) {
+    val file = offlineHtmlFile(context, html, name)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val share = Intent(Intent.ACTION_SEND).apply {
+        type = "text/html"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(share, "مشاركة التقرير"))
+}
+
+private fun printOfflineHtml(context: Context, html: String, name: String) {
+    val webView = WebView(context)
+    webView.settings.javaScriptEnabled = false
+    webView.webViewClient = object : WebViewClient() {
+        override fun onPageFinished(view: WebView, url: String) {
+            val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            printManager.print(name, view.createPrintDocumentAdapter(name), PrintAttributes.Builder().build())
+        }
+    }
+    webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+}
+
+private fun invoiceHtml(container: AlAmerContainer, invoice: InvoicesEntity, size: String): String {
+    val customer = container.database.masterDataDao().customers("").firstOrNull { it.id == invoice.customer_id }
+    val products = container.database.masterDataDao().products().associateBy { it.id }
+    val lines = container.database.invoiceDao().lines(invoice.id).map {
+        InvoicePrintLine(products[it.product_id]?.name ?: "صنف ${it.product_id}", it.qty, it.unit_price, it.line_total)
+    }
+    val showPrevious = container.shopSettingsRepository.get("show_previous_balance")?.lowercase() in listOf("1", "true", "on")
+    val previous = if (showPrevious) container.database.customerBalanceDao().balance(invoice.customer_id) else null
+    val showShopInfo = container.shopSettingsRepository.get("show_shop_info")?.lowercase() in listOf("1", "true", "on")
+    val shop = if (showShopInfo) ShopPrintInfo(
+        container.shopSettingsRepository.get("shop_name"),
+        container.shopSettingsRepository.get("shop_address"),
+        container.shopSettingsRepository.get("shop_phone"),
+        container.shopSettingsRepository.get("shop_logo"),
+    ) else ShopPrintInfo(null, null, null)
+    return OfflineHtml.invoice(
+        InvoicePrintData(invoice.invoice_no, invoice.invoice_date, customer?.name ?: "عميل", invoice.payment_method, lines, invoice.total, invoice.paid, previous),
+        size,
+        shop,
+        showPrevious,
+    )
 }
 
 @Composable
@@ -67,27 +123,11 @@ fun InvoicesHistoryScreen(container: AlAmerContainer) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("A4", "A5").forEach { size ->
                             TextButton(onClick = {
-                                try {
-                                    val customer = container.database.masterDataDao().customers("").firstOrNull { it.id == invoice.customer_id }
-                                    val products = container.database.masterDataDao().products().associateBy { it.id }
-                                    val lines = container.database.invoiceDao().lines(invoice.id).map {
-                                        InvoicePrintLine(products[it.product_id]?.name ?: "صنف ${it.product_id}", it.qty, it.unit_price, it.line_total)
-                                    }
-                                    val showPrevious = container.shopSettingsRepository.get("show_previous_balance")?.lowercase() in listOf("1", "true", "on")
-                                    val previous = if (showPrevious) container.database.customerBalanceDao().balance(invoice.customer_id) else null
-                                    val html = OfflineHtml.invoice(
-                                        InvoicePrintData(invoice.invoice_no, invoice.invoice_date, customer?.name ?: "عميل", invoice.payment_method, lines, invoice.total, invoice.paid, previous),
-                                        size,
-                                        ShopPrintInfo(
-                                            container.shopSettingsRepository.get("shop_name"),
-                                            container.shopSettingsRepository.get("shop_address"),
-                                            container.shopSettingsRepository.get("shop_phone"),
-                                        ),
-                                        showPrevious,
-                                    )
-                                    openOfflineHtml(context, html, "invoice-${invoice.invoice_no}-$size")
-                                } catch (e: Exception) { message = e.message ?: "تعذر فتح الفاتورة" }
+                                try { openOfflineHtml(context, invoiceHtml(container, invoice, size), "invoice-${invoice.invoice_no}-$size") }
+                                catch (e: Exception) { message = e.message ?: "تعذر فتح الفاتورة" }
                             }) { Text("فتح $size") }
+                            TextButton(onClick = { shareOfflineHtml(context, invoiceHtml(container, invoice, size), "invoice-${invoice.invoice_no}-$size") }) { Text("مشاركة") }
+                            TextButton(onClick = { printOfflineHtml(context, invoiceHtml(container, invoice, size), "invoice-${invoice.invoice_no}-$size") }) { Text("طباعة") }
                         }
                     }
                 }
@@ -142,28 +182,52 @@ fun M7ReportsScreen(container: AlAmerContainer) {
     var branchActual by remember { mutableStateOf("") }
     var actualEntered by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    val customerHtml = remember(customerName, opening, closing) {
+        {
+            OfflineHtml.customerStatement(AccountStatementPrintData(
+                customerName.ifBlank { "عميل" },
+                LocalDate.now().minusMonths(1).toString(),
+                LocalDate.now().toString(),
+                opening.toLongOrNull() ?: 0,
+                emptyList<AccountMovement>(),
+                closing.toLongOrNull() ?: 0,
+            ))
+        }
+    }
+    val branchHtml = remember(branchActual, actualEntered) {
+        {
+            val actual = if (actualEntered) branchActual.toLongOrNull() ?: 0 else null
+            OfflineHtml.branchDaily(BranchDailyPrintData(0, 0, 0, 0, 0, 0, 0, 0, actual, null))
+        }
+    }
+    val workerHtml = remember(container) {
+        {
+            val rows = container.database.m7Dao().workers().map { WorkerPrintRow(it.name, 0, 0, 0, 0, 0) }
+            OfflineHtml.workerLedger(WorkerLedgerPrintData(LocalDate.now().toString(), rows))
+        }
+    }
     Column(Modifier.fillMaxSize().background(AlamerBackground).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("التقارير", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
         OutlinedTextField(customerName, { customerName = it }, label = { Text("اسم العميل") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(opening, { opening = it }, label = { Text("الرصيد الافتتاحي") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(closing, { closing = it }, label = { Text("الرصيد الختامي") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            val html = OfflineHtml.customerStatement(AccountStatementPrintData(customerName.ifBlank { "عميل" }, LocalDate.now().minusMonths(1).toString(), LocalDate.now().toString(), opening.toLongOrNull() ?: 0, emptyList<AccountMovement>(), closing.toLongOrNull() ?: 0))
-            openOfflineHtml(context, html, "customer-statement")
-        }) { Text("كشف حساب عميل") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { openOfflineHtml(context, customerHtml(), "customer-statement") }) { Text("فتح كشف الحساب") }
+            TextButton(onClick = { shareOfflineHtml(context, customerHtml(), "customer-statement") }) { Text("مشاركة") }
+            TextButton(onClick = { printOfflineHtml(context, customerHtml(), "customer-statement") }) { Text("طباعة") }
+        }
         OutlinedTextField(branchActual, { branchActual = it }, label = { Text("النقد الفعلي للفرع") }, modifier = Modifier.fillMaxWidth())
         Row { TextButton(onClick = { actualEntered = false }) { Text("لم يُدخل") }; TextButton(onClick = { actualEntered = true }) { Text("مبلغ/صفر") } }
-        Button(onClick = {
-            val actual = if (actualEntered) branchActual.toLongOrNull() ?: 0 else null
-            val html = OfflineHtml.branchDaily(BranchDailyPrintData(0, 0, 0, 0, 0, 0, 0, 0, actual, null))
-            openOfflineHtml(context, html, "branch-daily")
-        }) { Text("البيان اليومي للفرع") }
-        Button(onClick = {
-            val rows = container.database.m7Dao().workers().map {
-                WorkerPrintRow(it.name, 0, 0, 0, 0, 0)
-            }
-            openOfflineHtml(context, OfflineHtml.workerLedger(WorkerLedgerPrintData(LocalDate.now().toString(), rows)), "worker-ledger")
-        }) { Text("كشف العمال") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { openOfflineHtml(context, branchHtml(), "branch-daily") }) { Text("فتح البيان اليومي") }
+            TextButton(onClick = { shareOfflineHtml(context, branchHtml(), "branch-daily") }) { Text("مشاركة") }
+            TextButton(onClick = { printOfflineHtml(context, branchHtml(), "branch-daily") }) { Text("طباعة") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { openOfflineHtml(context, workerHtml(), "worker-ledger") }) { Text("فتح كشف العمال") }
+            TextButton(onClick = { shareOfflineHtml(context, workerHtml(), "worker-ledger") }) { Text("مشاركة") }
+            TextButton(onClick = { printOfflineHtml(context, workerHtml(), "worker-ledger") }) { Text("طباعة") }
+        }
         if (message.isNotEmpty()) Text(message)
     }
 }

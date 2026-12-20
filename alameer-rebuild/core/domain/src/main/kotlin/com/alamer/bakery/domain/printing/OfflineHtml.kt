@@ -1,6 +1,6 @@
 package com.alamer.bakery.domain.printing
 
-data class ShopPrintInfo(val name: String?, val address: String?, val phone: String?)
+data class ShopPrintInfo(val name: String?, val address: String?, val phone: String?, val logo: String? = null)
 
 data class InvoicePrintLine(
     val name: String,
@@ -48,6 +48,7 @@ object OfflineHtml {
   *{box-sizing:border-box} body{margin:0;background:var(--paper);color:#17251f;font-family:Tahoma,Arial,sans-serif;direction:rtl}
   .sheet{width:${if (size == "A5") "148mm" else "210mm"};min-height:${if (size == "A5") "210mm" else "297mm"};margin:auto;background:var(--white);padding:${if (size == "A5") "8mm" else "12mm"}}
   header{border-bottom:3px solid var(--green);padding-bottom:8px;margin-bottom:12px}
+  .logo{max-height:32mm;max-width:70mm;display:block;margin:0 0 8px auto}
   h1,h2{color:var(--green);margin:4px 0}
   table{width:100%;border-collapse:collapse;font-size:12px} th{background:var(--green);color:white} th,td{border:1px solid var(--line);padding:6px;text-align:right}
   .totals{margin-top:12px;border-top:2px solid var(--gold);padding-top:8px}
@@ -55,6 +56,13 @@ object OfflineHtml {
 </style></head><body><main class="sheet">$body</main></body></html>"""
 
     fun invoice(data: InvoicePrintData, size: String = "A4", shop: ShopPrintInfo = ShopPrintInfo(null, null, null), showPreviousBalance: Boolean = false): String {
+        val logo = shop.logo?.trim()?.takeIf { it.isNotBlank() }?.let { source ->
+            val safeSource = if (source.startsWith("data:image/", ignoreCase = true) ||
+                source.startsWith("http://", ignoreCase = true) ||
+                source.startsWith("https://", ignoreCase = true)
+            ) source else null
+            safeSource?.let { "<img class=\"logo\" src=\"${escape(it)}\" alt=\"${escape(shop.name.orEmpty())}\">" }
+        }.orEmpty()
         val shopHeader = listOfNotNull(
             shop.name?.takeIf { it.isNotBlank() }?.let { "<h1>${escape(it)}</h1>" },
             shop.address?.takeIf { it.isNotBlank() }?.let { "<div>${escape(it)}</div>" },
@@ -65,7 +73,7 @@ object OfflineHtml {
             val discount = if (it.fixedDiscount > 0) "<br><small>خصم ثابت: ${money(it.fixedDiscount)}</small>" else ""
             "<tr><td>${escape(it.name)}</td><td>${western(it.quantity)}</td><td>${money(it.unitPrice)}</td><td>${money(it.lineTotal)}$discount</td></tr>"
         }
-        val body = "<header>$shopHeader</header><h2>فاتورة ${escape(data.invoiceNumber)}</h2><div>${escape(data.date)}</div><div>العميل: ${escape(data.customerName)}</div><div>طريقة الدفع: ${methodArabic(data.paymentMethod)}</div>$previous<table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>$rows</tbody></table><div class='totals'>الإجمالي: ${money(data.total)}<br>المدفوع: ${money(data.paid)}</div>"
+        val body = "<header>$logo$shopHeader</header><h2>فاتورة ${escape(data.invoiceNumber)}</h2><div>${escape(data.date)}</div><div>العميل: ${escape(data.customerName)}</div><div>طريقة الدفع: ${methodArabic(data.paymentMethod)}</div>$previous<table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>$rows</tbody></table><div class='totals'>الإجمالي: ${money(data.total)}<br>المدفوع: ${money(data.paid)}</div>"
         return document("فاتورة ${data.invoiceNumber}", size.uppercase(), body)
     }
 
