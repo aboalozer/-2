@@ -1,5 +1,8 @@
 package com.alamer.bakery.ui.screens
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,9 +46,11 @@ import com.alamer.bakery.ui.theme.AlamerHeaderSubtitle
 import com.alamer.bakery.ui.theme.AlamerPrimary
 import com.alamer.bakery.data.repository.MasterWorkerRequest
 import com.alamer.bakery.data.repository.WorkerCashRequest
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -65,6 +71,8 @@ private fun AlamerSectionHeader(title: String, subtitle: String) {
 
 @Composable
 fun SettingsScreen(container: AlAmerContainer) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -72,6 +80,34 @@ fun SettingsScreen(container: AlAmerContainer) {
     var showShopInfo by remember { mutableStateOf(false) }
     var showPrevious by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val backup = BackupRestore.createBackup(context, container.database)
+                    BackupRestore.copyToUri(context, backup, it)
+                    message = "تم تصدير النسخة الاحتياطية"
+                } catch (e: Exception) { message = e.message ?: "تعذر تصدير النسخة" }
+            }
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(arrayOf("application/zip", "application/octet-stream"))) { uri ->
+        uri?.let {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val validated = BackupRestore.extractAndValidate(context, it)
+                    withContext(Dispatchers.Main) {
+                        container.database.close()
+                    }
+                    BackupRestore.replaceLiveDatabase(context, validated)
+                    withContext(Dispatchers.Main) {
+                        message = "تم استعادة النسخة؛ سيعاد تشغيل التطبيق"
+                        BackupRestore.restartApp(context)
+                    }
+                } catch (e: Exception) { message = e.message ?: "تعذر استعادة النسخة" }
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         name = container.shopSettingsRepository.get("shop_name").orEmpty()
         address = container.shopSettingsRepository.get("shop_address").orEmpty()
@@ -107,6 +143,30 @@ fun SettingsScreen(container: AlAmerContainer) {
                         container.shopSettingsRepository.put("show_previous_balance", if (showPrevious) "1" else "0", null, now)
                         message = "تم حفظ الإعدادات"
                     }, modifier = Modifier.fillMaxWidth()) { Text("حفظ") }
+                    Button(onClick = { exportLauncher.launch("alamer-backup-${System.currentTimeMillis()}.zip") }, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة احتياطية مضغوطة") }
+                    Button(onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                val backup = BackupRestore.createBackup(context, container.database)
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", backup)
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/zip"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                withContext(Dispatchers.Main) { context.startActivity(Intent.createChooser(share, "مشاركة النسخة الاحتياطية")) }
+                            } catch (e: Exception) { message = e.message ?: "تعذر مشاركة النسخة" }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("مشاركة نسخة احتياطية") }
+                    Button(onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("استعادة نسخة احتياطية") }
+                    Button(onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                container.database.openHelper.writableDatabase.execSQL("VACUUM")
+                                message = "تم تحسين قاعدة البيانات"
+                            } catch (e: Exception) { message = e.message ?: "تعذر تحسين قاعدة البيانات" }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("تحسين قاعدة البيانات (VACUUM)") }
                     if (message.isNotEmpty()) Text(message)
                 }
             }

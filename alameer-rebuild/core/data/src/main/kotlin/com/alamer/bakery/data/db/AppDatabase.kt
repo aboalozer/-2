@@ -140,6 +140,17 @@ abstract class AppDatabase : RoomDatabase() {
                 for (sql in ReferenceSchemaSql.ADDITIONS_DDL) {
                     db.execSQL(sql)
                 }
+                createPerformanceIndexes(db)
+            }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                createPerformanceIndexes(db)
+            }
+
+            private fun createPerformanceIndexes(db: SupportSQLiteDatabase) {
+                for (sql in ReferenceSchemaSql.PERFORMANCE_INDEX_DDL) {
+                    db.execSQL(sql)
+                }
             }
         }
     }

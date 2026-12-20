@@ -31,6 +31,7 @@ interface MasterDataRepository {
     fun payments(customerId: Long): List<PaymentsEntity>
     fun createPayment(request: PaymentReceiptRequest): com.alamer.bakery.data.db.T11Service.CreateResult
     fun expenses(): List<ExpensesEntity>
+    fun expensesPage(limit: Int, offset: Int): List<ExpensesEntity>
     fun createExpense(request: ManualExpenseRequest): com.alamer.bakery.data.db.T11Service.CreateResult
     fun createWorkerAdvance(request: WorkerCashRequest): com.alamer.bakery.data.db.T11Service.CreateResult
     fun createWorkerPayment(request: WorkerCashRequest): com.alamer.bakery.data.db.T11Service.CreateResult

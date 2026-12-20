@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -24,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,8 +46,18 @@ import com.alamer.bakery.data.db.entity.InvoicesEntity
 import com.alamer.bakery.ui.theme.AlamerBackground
 import java.io.File
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private fun cleanupStaleOfflineHtml(context: Context) {
+    val dir = File(context.cacheDir, "offline-html")
+    val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+    dir.listFiles()?.forEach { file -> if (file.isFile && file.lastModified() < cutoff) file.delete() }
+}
 
 private fun openOfflineHtml(context: Context, html: String, name: String) {
+    cleanupStaleOfflineHtml(context)
     val dir = File(context.cacheDir, "offline-html").apply { mkdirs() }
     val file = File(dir, "$name.html")
     file.writeText(html, Charsets.UTF_8)
@@ -57,6 +70,7 @@ private fun openOfflineHtml(context: Context, html: String, name: String) {
 }
 
 private fun offlineHtmlFile(context: Context, html: String, name: String): File {
+    cleanupStaleOfflineHtml(context)
     val dir = File(context.cacheDir, "offline-html").apply { mkdirs() }
     return File(dir, "$name.html").apply { writeText(html, Charsets.UTF_8) }
 }
@@ -112,27 +126,57 @@ fun InvoicesHistoryScreen(container: AlAmerContainer) {
     val context = LocalContext.current
     var invoices by remember { mutableStateOf(emptyList<com.alamer.bakery.data.db.entity.InvoicesEntity>()) }
     var message by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { invoices = container.database.invoiceDao().listAll() }
-    Column(Modifier.fillMaxSize().background(AlamerBackground).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    var offset by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        invoices = withContext(Dispatchers.IO) { container.database.invoiceDao().page(50, 0) }
+        offset = invoices.size
+    }
+    Column(Modifier.fillMaxSize().background(AlamerBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("سجل الفواتير", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
-        if (invoices.isEmpty()) Text("لا توجد فواتير محفوظة")
-        invoices.forEach { invoice ->
-            androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${invoice.invoice_no} — ${invoice.invoice_date}")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("A4", "A5").forEach { size ->
-                            TextButton(onClick = {
-                                try { openOfflineHtml(context, invoiceHtml(container, invoice, size), "invoice-${invoice.invoice_no}-$size") }
-                                catch (e: Exception) { message = e.message ?: "تعذر فتح الفاتورة" }
-                            }) { Text("فتح $size") }
-                            TextButton(onClick = { shareOfflineHtml(context, invoiceHtml(container, invoice, size), "invoice-${invoice.invoice_no}-$size") }) { Text("مشاركة") }
-                            TextButton(onClick = { printOfflineHtml(context, invoiceHtml(container, invoice, size), "invoice-${invoice.invoice_no}-$size") }) { Text("طباعة") }
+        if (invoices.isEmpty()) {
+            Text("لا توجد فواتير محفوظة")
+        } else {
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(invoices, key = { it.id }) { invoice ->
+                    androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${invoice.invoice_no} — ${invoice.invoice_date}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("A4", "A5").forEach { size ->
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            try {
+                                                val html = withContext(Dispatchers.IO) { invoiceHtml(container, invoice, size) }
+                                                withContext(Dispatchers.Main) { openOfflineHtml(context, html, "invoice-${invoice.invoice_no}-$size") }
+                                            } catch (e: Exception) { message = e.message ?: "تعذر فتح الفاتورة" }
+                                        }
+                                    }) { Text("فتح $size") }
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            val html = withContext(Dispatchers.IO) { invoiceHtml(container, invoice, size) }
+                                            withContext(Dispatchers.Main) { shareOfflineHtml(context, html, "invoice-${invoice.invoice_no}-$size") }
+                                        }
+                                    }) { Text("مشاركة") }
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            val html = withContext(Dispatchers.IO) { invoiceHtml(container, invoice, size) }
+                                            withContext(Dispatchers.Main) { printOfflineHtml(context, html, "invoice-${invoice.invoice_no}-$size") }
+                                        }
+                                    }) { Text("طباعة") }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+        if (invoices.isNotEmpty()) Button(onClick = {
+            scope.launch {
+                val next = withContext(Dispatchers.IO) { container.database.invoiceDao().page(50, offset) }
+                if (next.isNotEmpty()) { invoices = invoices + next; offset += next.size }
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("عرض المزيد") }
         if (message.isNotEmpty()) Text(message)
     }
 }

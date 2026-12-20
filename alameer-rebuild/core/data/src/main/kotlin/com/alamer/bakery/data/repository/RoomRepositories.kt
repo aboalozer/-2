@@ -245,6 +245,7 @@ class RoomMasterDataRepository(private val db: AppDatabase) : MasterDataReposito
         }
     }
     override fun expenses() = dao.expenses()
+    override fun expensesPage(limit: Int, offset: Int) = dao.expensesPage(limit, offset)
     override fun createExpense(request: ManualExpenseRequest): com.alamer.bakery.data.db.T11Service.CreateResult {
         MasterDataValidation.requireName(request.name)
         MasterDataValidation.requirePositive(request.amount, "المبلغ")

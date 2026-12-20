@@ -2,6 +2,7 @@ package com.alamer.bakery
 
 import android.app.Application
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import com.alamer.bakery.data.db.AppDatabase
 import com.alamer.bakery.data.repository.RoomProductionRepository
 import com.alamer.bakery.data.repository.RoomSaleRepository
@@ -23,6 +24,7 @@ class AlAmerApplication : Application() {
 class AlAmerContainer(context: android.content.Context) {
     val database: AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
         .addCallback(AppDatabase.SCHEMA_CALLBACK)
+        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         .allowMainThreadQueries()
         .build()
 

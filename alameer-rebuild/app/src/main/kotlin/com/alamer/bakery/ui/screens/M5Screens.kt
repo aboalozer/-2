@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -41,7 +43,9 @@ import com.alamer.bakery.ui.theme.AlamerBorder
 import com.alamer.bakery.ui.theme.AlamerHeaderSubtitle
 import com.alamer.bakery.ui.theme.AlamerPrimary
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.rememberCoroutineScope
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -178,33 +182,51 @@ fun CustomersReceiptsScreen(container: AlAmerContainer, receiptsOnly: Boolean) {
 
 @Composable
 fun WorkersExpensesScreen(container: AlAmerContainer, expensesOnly: Boolean) {
-    var expenses by remember { mutableStateOf(container.masterDataRepository.expenses()) }
+    var expenses by remember { mutableStateOf(emptyList<com.alamer.bakery.data.db.entity.ExpensesEntity>()) }
     var name by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { expenses = withContext(Dispatchers.IO) { container.masterDataRepository.expenses() } }
+    var offset by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        expenses = withContext(Dispatchers.IO) { container.masterDataRepository.expensesPage(50, 0) }
+        offset = expenses.size
+    }
     Column(Modifier.fillMaxSize().background(AlamerBackground)) {
         M5Header("المصروفات", "المصروفات اليدوية ومرايا سلف ودفع العمال")
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("اسم المصروف") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(amount, { if (it.all(Char::isDigit) || it.isEmpty()) amount = it }, label = { Text("المبلغ") }, modifier = Modifier.fillMaxWidth())
             Button(onClick = {
                 try {
                     container.masterDataRepository.createExpense(ManualExpenseRequest(UUID.randomUUID().toString(), LocalDate.now().format(m5Date), name, amount.toLongOrNull() ?: 0, null, 1))
-                    name = ""; amount = ""; expenses = container.masterDataRepository.expenses(); feedback = "تم حفظ المصروف"
+                    name = ""; amount = ""
+                    scope.launch {
+                        expenses = withContext(Dispatchers.IO) { container.masterDataRepository.expensesPage(50, 0) }
+                        offset = expenses.size
+                    }
+                    feedback = "تم حفظ المصروف"
                 } catch (e: Exception) { feedback = e.message ?: "تعذر الحفظ" }
             }) { Text("حفظ مصروف") }
-            expenses.forEach { expense ->
-                val source = when (expense.source_type) {
-                    "manual" -> "مصروف يدوي"
-                    "production_extra" -> "مرآة إضافي الإنتاج"
-                    "production_packing" -> "مرآة تكيس الإنتاج"
-                    "worker_advance" -> "مرآة سلفة عامل"
-                    "worker_payment" -> "مرآة دفعة عامل"
-                    else -> expense.source_type
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(expenses, key = { it.id }) { expense ->
+                    val source = when (expense.source_type) {
+                        "manual" -> "مصروف يدوي"
+                        "production_extra" -> "مرآة إضافي الإنتاج"
+                        "production_packing" -> "مرآة تكيس الإنتاج"
+                        "worker_advance" -> "مرآة سلفة عامل"
+                        "worker_payment" -> "مرآة دفعة عامل"
+                        else -> expense.source_type
+                    }
+                    Text("${expense.name} — ${Money.money(expense.amount)} — $source")
                 }
-                Text("${expense.name} — ${Money.money(expense.amount)} — $source")
             }
+            Button(onClick = {
+                scope.launch {
+                    val next = withContext(Dispatchers.IO) { container.masterDataRepository.expensesPage(50, offset) }
+                    if (next.isNotEmpty()) { expenses = expenses + next; offset += next.size }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("عرض المزيد") }
             if (feedback.isNotEmpty()) Text(feedback)
         }
     }

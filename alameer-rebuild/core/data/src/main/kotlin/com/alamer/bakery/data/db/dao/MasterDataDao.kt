@@ -53,6 +53,9 @@ interface MasterDataDao {
     @Query("SELECT * FROM expenses WHERE status='active' ORDER BY expense_date DESC,id DESC")
     fun expenses(): List<ExpensesEntity>
 
+    @Query("SELECT * FROM expenses WHERE status='active' ORDER BY expense_date DESC,id DESC LIMIT :limit OFFSET :offset")
+    fun expensesPage(limit: Int, offset: Int): List<ExpensesEntity>
+
     @Insert fun insertWorkerAdvance(entity: WorkerAdvancesEntity): Long
     @Insert fun insertWorkerPayment(entity: WorkerPaymentsEntity): Long
 }

@@ -7,6 +7,19 @@ package com.alamer.bakery.data.db
  * docs/مخطط-القاعدة.md — فلا يُسقط أي حقل أو قيد سلامة (CHECK/UNIQUE/تلقائي الأندكس).
  */
 object ReferenceSchemaSql {
+    /** فهارس تشغيلية إضافية؛ منفصلة عن مخطط المرجع حتى لا تغيّر اختبارات مطابقة المرجع. */
+    val PERFORMANCE_INDEX_DDL: List<String> = listOf(
+        """CREATE INDEX IF NOT EXISTS ix_m8_invoices_date_customer ON invoices (invoice_date, customer_id)""",
+        """CREATE INDEX IF NOT EXISTS ix_m8_invoice_lines_invoice_product ON invoice_lines (invoice_id, product_id)""",
+        """CREATE INDEX IF NOT EXISTS ix_m8_payments_date_customer ON payments (pay_date, customer_id)""",
+        // inventory_movements uses branch_id (and location_type), not location_id.
+        """CREATE INDEX IF NOT EXISTS ix_m8_inventory_movement_date_product_location ON inventory_movements (movement_date, product_id, branch_id)""",
+        """CREATE INDEX IF NOT EXISTS ix_m8_expenses_date_source ON expenses (expense_date, source_type)""",
+        """CREATE INDEX IF NOT EXISTS ix_m8_attendance_worker_date ON attendance (worker_id, work_date)""",
+        // audit_events has event_time, not created_at.
+        """CREATE INDEX IF NOT EXISTS ix_m8_audit_event_time ON audit_events (event_time)""",
+    )
+
     /** جداول Room التي تُسقط قبل إعادة بناء المخطط المرجعي (لا يُمسّ room_master_table). */
     val DROP_TABLES: List<String> = listOf(
         "adjustments",
