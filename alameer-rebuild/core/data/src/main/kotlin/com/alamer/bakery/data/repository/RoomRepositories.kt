@@ -3,11 +3,18 @@ package com.alamer.bakery.data.repository
 import com.alamer.bakery.data.db.AppDatabase
 import com.alamer.bakery.data.db.T11Service
 import com.alamer.bakery.data.db.entity.AuditEventsEntity
+import com.alamer.bakery.data.db.entity.CategoriesEntity
+import com.alamer.bakery.data.db.entity.CustomersEntity
 import com.alamer.bakery.data.db.entity.ExpensesEntity
 import com.alamer.bakery.data.db.entity.InvoiceLinesEntity
 import com.alamer.bakery.data.db.entity.InvoicesEntity
+import com.alamer.bakery.data.db.entity.PaymentsEntity
 import com.alamer.bakery.data.db.entity.ProductionEntriesEntity
+import com.alamer.bakery.data.db.entity.ProductsEntity
 import com.alamer.bakery.data.db.entity.ShopSettingsEntity
+import com.alamer.bakery.data.db.entity.WorkerAdvancesEntity
+import com.alamer.bakery.data.db.entity.WorkerPaymentsEntity
+import com.alamer.bakery.data.db.entity.WorkersEntity
 import com.alamer.bakery.domain.accounting.WorkerAdjustment
 
 class RoomShopSettingsRepository(private val db: AppDatabase) : ShopSettingsRepository {
