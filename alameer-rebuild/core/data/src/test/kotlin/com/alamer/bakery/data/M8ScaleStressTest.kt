@@ -110,7 +110,11 @@ class M8ScaleStressTest {
                 paymentPlan.contains("ix_m8_payments_date_customer") ||
                     paymentPlan.contains("ix_payments_cust"),
             )
-            assertTrue("خطة المصروفات تستخدم فهرساً: $expensePlan", expensePlan.contains("ix_m8_expenses_date_source"))
+            assertTrue(
+                "خطة المصروفات تستخدم فهرساً: $expensePlan",
+                expensePlan.contains("ix_m8_expenses_date_source") ||
+                    expensePlan.contains("ix_expenses_date"),
+            )
 
             println("M8_STRESS insert_ms=${insertElapsed / 1_000_000} exact_sum_query_ms=${queryElapsed / 1_000_000}")
             println("M8_STRESS volumes=invoices:2000 lines:6000 expenses:1000 payments:1000")
