@@ -163,7 +163,101 @@ class RoomWorkerLedgerRepository(private val db: AppDatabase) : WorkerLedgerRepo
         }
         val result = WorkerLedgerRepositoryMapping.balances(rows, asOf)
         if (result is RepositoryResult.Failure) throw RepositoryException(result.code, result.message)
-        return (result as RepositoryResult.Success).value
+        val balances = (result as RepositoryResult.Success).value
+        val names = db.masterDataDao().workers().associate { it.id to it.name }
+        return balances.map { balance ->
+            balance.copy(workerId = names[balance.workerId.toLongOrNull()] ?: balance.workerId)
+        }
+    }
+}
+
+object MasterDataValidation {
+    fun requireName(value: String) {
+        require(value.isNotBlank()) { "الاسم مطلوب" }
+    }
+    fun requireNonNegative(value: Long, field: String) {
+        require(value >= 0) { "$field يجب ألا يكون سالباً" }
+    }
+    fun requirePositive(value: Long, field: String) {
+        require(value > 0) { "$field يجب أن يكون موجباً" }
+    }
+    fun requireHexColor(value: String?) {
+        if (value.isNullOrBlank()) return
+        require(Regex("^#[0-9A-Fa-f]{6}$").matches(value)) { "لون المنتج يجب أن يكون بصيغة HEX مثل #205B44" }
+    }
+}
+
+class RoomMasterDataRepository(private val db: AppDatabase) : MasterDataRepository {
+    private val dao get() = db.masterDataDao()
+    private val now get() = com.alamer.bakery.data.db.T11Service.nowLocal()
+
+    override fun categories() = dao.categories()
+    override fun saveCategory(request: MasterCategoryRequest): Long {
+        MasterDataValidation.requireName(request.name)
+        val entity = CategoriesEntity(request.id, request.name.trim(), request.color, 0, if (request.active) 1 else 0, now, null)
+        return if (request.id == 0L) dao.insertCategory(entity) else { dao.updateCategory(entity.copy(color = request.color)); request.id }
+    }
+    override fun products() = dao.products()
+    override fun saveProduct(request: MasterProductRequest): Long {
+        MasterDataValidation.requireName(request.name)
+        MasterDataValidation.requireNonNegative(request.wholesale, "سعر الجملة")
+        MasterDataValidation.requireNonNegative(request.retail, "سعر البيع")
+        MasterDataValidation.requireHexColor(request.color)
+        val entity = ProductsEntity(request.id, null, request.name.trim(), request.categoryId, request.unitId, request.wholesale, request.retail, null, request.color, if (request.active) 1 else 0, now, null)
+        return if (request.id == 0L) dao.insertProduct(entity) else { dao.updateProduct(entity); request.id }
+    }
+    override fun units() = dao.units()
+    override fun ensureUnit(name: String): Long {
+        dao.units().firstOrNull { it.name == name }?.let { return it.id }
+        return dao.insertUnit(com.alamer.bakery.data.db.entity.UnitsEntity(name = name.trim(), is_active = 1, created_at = now))
+    }
+    override fun customers(query: String) = dao.customers(query.trim())
+    override fun saveCustomer(request: MasterCustomerRequest): Long {
+        MasterDataValidation.requireName(request.name)
+        val entity = CustomersEntity(request.id, request.name.trim(), request.phone, request.note, if (request.active) 1 else 0, now, null)
+        return if (request.id == 0L) dao.insertCustomer(entity) else { dao.updateCustomer(entity); request.id }
+    }
+    override fun workers() = dao.workers()
+    override fun saveWorker(request: MasterWorkerRequest): Long {
+        MasterDataValidation.requireName(request.name)
+        MasterDataValidation.requireNonNegative(request.dailyWage, "الأجر اليومي")
+        val entity = WorkersEntity(request.id, request.name.trim(), request.dailyWage, null, if (request.active) 1 else 0, now, null)
+        return if (request.id == 0L) dao.insertWorker(entity) else { dao.updateWorker(entity); request.id }
+    }
+    override fun payments(customerId: Long) = dao.payments(customerId)
+    override fun createPayment(request: PaymentReceiptRequest): com.alamer.bakery.data.db.T11Service.CreateResult {
+        MasterDataValidation.requirePositive(request.amount, "المبلغ")
+        return com.alamer.bakery.data.db.T11Service(db).create("payments", request.requestId) {
+            dao.insertPayment(PaymentsEntity(receipt_no = request.receiptNo, customer_id = request.customerId, invoice_id = null, amount = request.amount, pay_date = request.date, note = request.note, created_by = request.createdBy, created_at = now, updated_at = null, status = "active", source_type = "manual", source_id = null, line_no = 0, request_id = request.requestId))
+        }
+    }
+    override fun expenses() = dao.expenses()
+    override fun createExpense(request: ManualExpenseRequest): com.alamer.bakery.data.db.T11Service.CreateResult {
+        MasterDataValidation.requireName(request.name)
+        MasterDataValidation.requirePositive(request.amount, "المبلغ")
+        return com.alamer.bakery.data.db.T11Service(db).create("expenses", request.requestId) {
+            dao.insertExpense(ExpensesEntity(expense_date = request.date, name = request.name.trim(), amount = request.amount, status = "active", source_type = "manual", source_id = null, line_no = 0, note = request.note, created_by = request.createdBy, created_at = now, voided_at = null, void_reason = null, updated_at = null, request_id = request.requestId))
+        }
+    }
+    override fun createWorkerAdvance(request: WorkerCashRequest): com.alamer.bakery.data.db.T11Service.CreateResult {
+        MasterDataValidation.requirePositive(request.amount, "المبلغ")
+        return com.alamer.bakery.data.db.T11Service(db).create("worker_advances", request.requestId) {
+            val advanceId = dao.insertWorkerAdvance(WorkerAdvancesEntity(worker_id = request.workerId, amount = request.amount, advance_date = request.date, note = request.note, created_by = request.createdBy, created_at = now, status = "active", updated_at = null, source_type = "manual", source_id = null, line_no = 0, request_id = request.requestId))
+            val mirrorId = "mirror-" + request.requestId
+            val expenseId = dao.insertExpense(ExpensesEntity(expense_date = request.date, name = "سلفة عامل", amount = request.amount, status = "active", source_type = "worker_advance", source_id = advanceId, line_no = 0, note = request.note, created_by = request.createdBy, created_at = now, voided_at = null, void_reason = null, updated_at = null, request_id = mirrorId))
+            db.createRequestDao().insert(com.alamer.bakery.data.db.entity.CreateRequestResultsEntity(mirrorId, "expenses", expenseId.toString(), now))
+            advanceId
+        }
+    }
+    override fun createWorkerPayment(request: WorkerCashRequest): com.alamer.bakery.data.db.T11Service.CreateResult {
+        MasterDataValidation.requirePositive(request.amount, "المبلغ")
+        return com.alamer.bakery.data.db.T11Service(db).create("worker_payments", request.requestId) {
+            val paymentId = dao.insertWorkerPayment(WorkerPaymentsEntity(worker_id = request.workerId, amount = request.amount, pay_date = request.date, note = request.note, created_by = request.createdBy, created_at = now, status = "active", updated_at = null, source_type = "manual", source_id = null, line_no = 0, request_id = request.requestId))
+            val mirrorId = "mirror-" + request.requestId
+            val expenseId = dao.insertExpense(ExpensesEntity(expense_date = request.date, name = "دفعة عامل", amount = request.amount, status = "active", source_type = "worker_payment", source_id = paymentId, line_no = 0, note = request.note, created_by = request.createdBy, created_at = now, voided_at = null, void_reason = null, updated_at = null, request_id = mirrorId))
+            db.createRequestDao().insert(com.alamer.bakery.data.db.entity.CreateRequestResultsEntity(mirrorId, "expenses", expenseId.toString(), now))
+            paymentId
+        }
     }
 }
 

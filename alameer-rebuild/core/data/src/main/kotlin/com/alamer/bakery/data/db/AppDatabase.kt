@@ -120,6 +120,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun auditDao(): AuditDao
     abstract fun workerLedgerDao(): WorkerLedgerDao
     abstract fun customerBalanceDao(): CustomerBalanceDao
+    abstract fun masterDataDao(): com.alamer.bakery.data.db.dao.MasterDataDao
 
     companion object {
         const val NAME = "alamer.db"

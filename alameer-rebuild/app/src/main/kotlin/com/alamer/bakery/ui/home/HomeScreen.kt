@@ -47,6 +47,9 @@ import com.alamer.bakery.ui.screens.SettingsScreen
 import com.alamer.bakery.ui.screens.QuickSaleScreen
 import com.alamer.bakery.ui.screens.ProductionScreen
 import com.alamer.bakery.ui.screens.WorkerLedgerScreen
+import com.alamer.bakery.ui.screens.MasterCatalogScreen
+import com.alamer.bakery.ui.screens.CustomersReceiptsScreen
+import com.alamer.bakery.ui.screens.WorkersExpensesScreen
 
 /** بطاقة من بطاقات الرئيسية (عمودان) — عنوان وأيقونة فقط؛ بلا أرقام أو منطق مالي. */
 data class HomeCard(
@@ -72,6 +75,9 @@ object Routes {
     const val BRANCHES = "branches"
     const val CUSTOMERS = "customers"
     const val WORKERS = "workers"
+    const val MASTER_DATA = "master_data"
+    const val RECEIPTS = "receipts"
+    const val EXPENSES = "expenses"
     const val TOTAL_ACCOUNT = "total_account"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
@@ -86,6 +92,9 @@ object Routes {
         BRANCHES to ("الفروع والتحويلات" to "M4"),
         CUSTOMERS to ("العملاء والديون" to "M3"),
         WORKERS to ("العمال والحضور والتوصيل" to "M5"),
+        MASTER_DATA to ("الأصناف والأقسام" to "M5"),
+        RECEIPTS to ("إيصالات العملاء" to "M5"),
+        EXPENSES to ("المصروفات" to "M5"),
         TOTAL_ACCOUNT to ("إجمالي الحساب" to "M6"),
         REPORTS to ("التقارير" to "M6"),
         SETTINGS to ("الإعدادات" to "M8"),
@@ -102,6 +111,9 @@ val homeCards: List<HomeCard> = listOf(
     HomeCard("الفروع", "M4", AppIcons.Branch, Routes.BRANCHES),
     HomeCard("العملاء", "M3", AppIcons.Customer, Routes.CUSTOMERS),
     HomeCard("العمال", "M5", AppIcons.Worker, Routes.WORKERS),
+    HomeCard("بيانات الأصناف", "M5", AppIcons.Inventory, Routes.MASTER_DATA),
+    HomeCard("إيصالات العملاء", "M5", AppIcons.Customer, Routes.RECEIPTS),
+    HomeCard("المصروفات", "M5", AppIcons.Balance, Routes.EXPENSES),
     HomeCard("إجمالي الحساب", "M6", AppIcons.Balance, Routes.TOTAL_ACCOUNT),
     HomeCard("التقارير", "M6", AppIcons.Report, Routes.REPORTS),
     HomeCard("الإعدادات", "M8", AppIcons.Settings, Routes.SETTINGS),
@@ -115,6 +127,9 @@ val drawerEntries: List<DrawerEntry> = listOf(
     DrawerEntry("الفروع", AppIcons.Branch, Routes.BRANCHES),
     DrawerEntry("العملاء", AppIcons.Customer, Routes.CUSTOMERS),
     DrawerEntry("العمال", AppIcons.Worker, Routes.WORKERS),
+    DrawerEntry("الأصناف والأقسام", AppIcons.Inventory, Routes.MASTER_DATA),
+    DrawerEntry("إيصالات العملاء", AppIcons.Customer, Routes.RECEIPTS),
+    DrawerEntry("المصروفات", AppIcons.Balance, Routes.EXPENSES),
     DrawerEntry("إجمالي الحساب", AppIcons.Balance, Routes.TOTAL_ACCOUNT),
     DrawerEntry("التقارير", AppIcons.Report, Routes.REPORTS),
     DrawerEntry("الإعدادات", AppIcons.Settings, Routes.SETTINGS),
@@ -189,7 +204,11 @@ fun AppRoot(container: AlAmerContainer, session: SessionPermissions = SessionPer
                 composable(Routes.SALE) { QuickSaleScreen(container) }
                 composable(Routes.PRODUCTION) { ProductionScreen(container) }
                 composable(Routes.WORKERS) { WorkerLedgerScreen(container) }
-                (Routes.titles.keys - setOf(Routes.SETTINGS, Routes.SALE, Routes.PRODUCTION, Routes.WORKERS))
+                composable(Routes.MASTER_DATA) { MasterCatalogScreen(container) }
+                composable(Routes.CUSTOMERS) { CustomersReceiptsScreen(container, receiptsOnly = false) }
+                composable(Routes.RECEIPTS) { CustomersReceiptsScreen(container, receiptsOnly = true) }
+                composable(Routes.EXPENSES) { WorkersExpensesScreen(container, expensesOnly = true) }
+                (Routes.titles.keys - setOf(Routes.SETTINGS, Routes.SALE, Routes.PRODUCTION, Routes.WORKERS, Routes.MASTER_DATA, Routes.CUSTOMERS, Routes.RECEIPTS, Routes.EXPENSES))
                     .forEach { route ->
                         val titleStage = Routes.titles[route]!!
                         composable(route) {

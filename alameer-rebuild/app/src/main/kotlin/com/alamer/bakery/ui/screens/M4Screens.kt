@@ -19,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +40,8 @@ import com.alamer.bakery.ui.theme.AlamerBackground
 import com.alamer.bakery.ui.theme.AlamerBorder
 import com.alamer.bakery.ui.theme.AlamerHeaderSubtitle
 import com.alamer.bakery.ui.theme.AlamerPrimary
+import com.alamer.bakery.data.repository.MasterWorkerRequest
+import com.alamer.bakery.data.repository.WorkerCashRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -166,9 +169,16 @@ fun ProductionScreen(container: AlAmerContainer) {
 fun WorkerLedgerScreen(container: AlAmerContainer) {
     var balances by remember { mutableStateOf(emptyList<com.alamer.bakery.domain.accounting.WorkerBalance>()) }
     var message by remember { mutableStateOf("") }
+    var workerName by remember { mutableStateOf("") }
+    var dailyWage by remember { mutableStateOf("0") }
+    var workers by remember { mutableStateOf(container.masterDataRepository.workers()) }
+    var selectedWorker by remember { mutableStateOf<Long?>(null) }
+    var workerAmount by remember { mutableStateOf("") }
+    var workerActionMessage by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         try {
             balances = withContext(Dispatchers.IO) { container.workerLedgerRepository.ledger(LocalDate.now().format(dateFormatter)) }
+            workers = withContext(Dispatchers.IO) { container.masterDataRepository.workers() }
         } catch (e: Exception) {
             message = e.message ?: "تعذر تحميل كشف العمال"
         }
@@ -176,11 +186,47 @@ fun WorkerLedgerScreen(container: AlAmerContainer) {
     Column(Modifier.fillMaxSize().background(AlamerBackground)) {
         AlamerSectionHeader("كشف العمال", "أرصدة العمال للحظة العرض")
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, AlamerBorder), shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("إدارة العمال", fontWeight = FontWeight.Bold)
+                OutlinedTextField(workerName, { workerName = it }, label = { Text("اسم العامل") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(dailyWage, { if (it.all(Char::isDigit) || it.isEmpty()) dailyWage = it }, label = { Text("الأجر اليومي") }, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    try {
+                        container.masterDataRepository.saveWorker(MasterWorkerRequest(name = workerName, dailyWage = dailyWage.toLongOrNull() ?: 0, active = true))
+                        workers = container.masterDataRepository.workers(); workerName = ""; workerActionMessage = "تم حفظ العامل"
+                    } catch (e: Exception) { workerActionMessage = e.message ?: "تعذر الحفظ" }
+                }) { Text("حفظ العامل") }
+                workers.forEach { worker ->
+                    TextButton(onClick = { selectedWorker = worker.id }) { Text(worker.name + if (selectedWorker == worker.id) " ✓" else "") }
+                }
+                OutlinedTextField(workerAmount, { if (it.all(Char::isDigit) || it.isEmpty()) workerAmount = it }, label = { Text("مبلغ سلفة أو دفعة") }, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        val id = selectedWorker
+                        if (id == null) { workerActionMessage = "اختر عاملًا"; return@Button }
+                        try {
+                            container.masterDataRepository.createWorkerAdvance(WorkerCashRequest(UUID.randomUUID().toString(), id, workerAmount.toLongOrNull() ?: 0, LocalDate.now().format(dateFormatter), null, 1))
+                            workerAmount = ""; workerActionMessage = "تم تسجيل السلفة ومصروفها"
+                        } catch (e: Exception) { workerActionMessage = e.message ?: "تعذر الحفظ" }
+                    }) { Text("سلفة") }
+                    Button(onClick = {
+                        val id = selectedWorker
+                        if (id == null) { workerActionMessage = "اختر عاملًا"; return@Button }
+                        try {
+                            container.masterDataRepository.createWorkerPayment(WorkerCashRequest(UUID.randomUUID().toString(), id, workerAmount.toLongOrNull() ?: 0, LocalDate.now().format(dateFormatter), null, 1))
+                            workerAmount = ""; workerActionMessage = "تم تسجيل الدفعة ومصروفها"
+                        } catch (e: Exception) { workerActionMessage = e.message ?: "تعذر الحفظ" }
+                    }) { Text("دفعة") }
+                }
+                if (workerActionMessage.isNotEmpty()) Text(workerActionMessage)
+            }
+        }
         if (message.isNotEmpty()) Text(message)
         balances.forEach { balance ->
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, AlamerBorder), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("العامل ${balance.workerId}")
+                    Text("العامل ${balance.workerId}", fontWeight = FontWeight.Bold)
                     Text("باقي له: ${Money.money(balance.dueToWorker)}")
                     Text("باقي عليه: ${Money.money(balance.dueFromWorker)}")
                 }

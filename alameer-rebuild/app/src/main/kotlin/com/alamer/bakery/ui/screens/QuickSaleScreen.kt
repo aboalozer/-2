@@ -56,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.alamer.bakery.AlAmerContainer
 import com.alamer.bakery.data.repository.SaleLineRequest
 import com.alamer.bakery.data.repository.SaleRequest
+import com.alamer.bakery.data.repository.MasterCustomerRequest
 import com.alamer.bakery.domain.format.Money
 import com.alamer.bakery.ui.theme.AlamerBackground
 import com.alamer.bakery.ui.theme.AlamerBorder
@@ -365,6 +366,7 @@ private fun CheckoutDialog(
     var showPreviousSetting by remember { mutableStateOf(false) }
     var previousBalance by remember { mutableStateOf<Long?>(null) }
     var feedback by remember { mutableStateOf("") }
+    var quickCustomerName by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         showPreviousSetting = container.shopSettingsRepository.get("show_previous_balance")?.lowercase() in listOf("1", "true", "on")
@@ -395,6 +397,16 @@ private fun CheckoutDialog(
                             }
                         }
                     }
+                    OutlinedTextField(quickCustomerName, { quickCustomerName = it }, label = { Text("عميل جديد (اسم)") }, modifier = Modifier.fillMaxWidth())
+                    TextButton(onClick = {
+                        if (quickCustomerName.isBlank()) { feedback = "اسم العميل الجديد مطلوب" } else {
+                            try {
+                                container.masterDataRepository.saveCustomer(MasterCustomerRequest(name = quickCustomerName, phone = null, note = null, active = true))
+                                feedback = "تم إضافة العميل؛ افتح القائمة واختره"
+                                quickCustomerName = ""
+                            } catch (e: Exception) { feedback = e.message ?: "تعذر إضافة العميل" }
+                        }
+                    }) { Text("إضافة عميل سريع") }
                     Text("طريقة الدفع", fontWeight = FontWeight.Bold)
                     listOf("cash" to "نقد", "debt" to "آجل", "partial" to "جزئي").forEach { (key, label) ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

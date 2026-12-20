@@ -7,6 +7,7 @@ import com.alamer.bakery.data.repository.RoomProductionRepository
 import com.alamer.bakery.data.repository.RoomSaleRepository
 import com.alamer.bakery.data.repository.RoomShopSettingsRepository
 import com.alamer.bakery.data.repository.RoomWorkerLedgerRepository
+import com.alamer.bakery.data.repository.RoomMasterDataRepository
 
 class AlAmerApplication : Application() {
     lateinit var container: AlAmerContainer
@@ -28,4 +29,5 @@ class AlAmerContainer(context: android.content.Context) {
     val saleRepository = RoomSaleRepository(database)
     val productionRepository = RoomProductionRepository(database)
     val workerLedgerRepository = RoomWorkerLedgerRepository(database)
+    val masterDataRepository = RoomMasterDataRepository(database)
 }
