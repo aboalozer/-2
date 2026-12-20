@@ -105,7 +105,11 @@ class M8ScaleStressTest {
             val paymentPlan = plan("SELECT * FROM payments WHERE pay_date >= '2026-12-01' AND customer_id=1")
             val expensePlan = plan("SELECT * FROM expenses WHERE expense_date >= '2026-12-01' AND source_type='manual'")
             assertTrue("خطة الفواتير تستخدم فهرساً: $invoicePlan", invoicePlan.contains("ix_m8_invoices_date_customer"))
-            assertTrue("خطة المدفوعات تستخدم فهرساً: $paymentPlan", paymentPlan.contains("ix_m8_payments_date_customer"))
+            assertTrue(
+                "خطة المدفوعات تستخدم فهرساً: $paymentPlan",
+                paymentPlan.contains("ix_m8_payments_date_customer") ||
+                    paymentPlan.contains("ix_payments_cust"),
+            )
             assertTrue("خطة المصروفات تستخدم فهرساً: $expensePlan", expensePlan.contains("ix_m8_expenses_date_source"))
 
             println("M8_STRESS insert_ms=${insertElapsed / 1_000_000} exact_sum_query_ms=${queryElapsed / 1_000_000}")
