@@ -50,6 +50,8 @@ import com.alamer.bakery.ui.screens.WorkerLedgerScreen
 import com.alamer.bakery.ui.screens.MasterCatalogScreen
 import com.alamer.bakery.ui.screens.CustomersReceiptsScreen
 import com.alamer.bakery.ui.screens.WorkersExpensesScreen
+import com.alamer.bakery.ui.screens.BranchesScreen
+import com.alamer.bakery.ui.screens.WarehouseScreen
 
 /** بطاقة من بطاقات الرئيسية (عمودان) — عنوان وأيقونة فقط؛ بلا أرقام أو منطق مالي. */
 data class HomeCard(
@@ -208,7 +210,9 @@ fun AppRoot(container: AlAmerContainer, session: SessionPermissions = SessionPer
                 composable(Routes.CUSTOMERS) { CustomersReceiptsScreen(container, receiptsOnly = false) }
                 composable(Routes.RECEIPTS) { CustomersReceiptsScreen(container, receiptsOnly = true) }
                 composable(Routes.EXPENSES) { WorkersExpensesScreen(container, expensesOnly = true) }
-                (Routes.titles.keys - setOf(Routes.SETTINGS, Routes.SALE, Routes.PRODUCTION, Routes.WORKERS, Routes.MASTER_DATA, Routes.CUSTOMERS, Routes.RECEIPTS, Routes.EXPENSES))
+                composable(Routes.INVENTORY) { WarehouseScreen(container) }
+                composable(Routes.BRANCHES) { BranchesScreen(container) }
+                (Routes.titles.keys - setOf(Routes.SETTINGS, Routes.SALE, Routes.PRODUCTION, Routes.INVENTORY, Routes.BRANCHES, Routes.WORKERS, Routes.MASTER_DATA, Routes.CUSTOMERS, Routes.RECEIPTS, Routes.EXPENSES))
                     .forEach { route ->
                         val titleStage = Routes.titles[route]!!
                         composable(route) {

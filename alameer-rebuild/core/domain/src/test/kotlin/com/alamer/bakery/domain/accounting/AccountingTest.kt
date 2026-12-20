@@ -8,6 +8,47 @@ import org.junit.Test
 class AccountingTest {
 
     @Test
+    fun branchDailyStatementReferenceCase() {
+        val statement = BranchDailyStatementCalculation.calculate(
+            openingQty = 20,
+            incomingQty = 100,
+            closingActualQty = 30,
+            wasteQty = 5,
+            dailyRetailPrice = 10,
+            branchExpenses = 50,
+            actualCash = 780,
+        )
+        assertEquals(85L, statement.consumed)
+        assertEquals(850L, statement.sales)
+        assertEquals(800L, statement.expected)
+        assertEquals(20L, statement.diff)
+        assertTrue(statement.actualCashEntered)
+
+        val second = BranchDailyStatementCalculation.calculate(20, 100, 30, 5, 10, 50, 790)
+        assertEquals(10L, second.diff)
+    }
+
+    @Test
+    fun branchDailyStatementDistinguishesMissingCashFromExplicitZero() {
+        val missing = BranchDailyStatementCalculation.calculate(20, 100, 30, 5, 10, 50, null)
+        val zero = BranchDailyStatementCalculation.calculate(20, 100, 30, 5, 10, 50, 0)
+        assertFalse(missing.actualCashEntered)
+        assertEquals(null, missing.diff)
+        assertTrue(zero.actualCashEntered)
+        assertEquals(800L, zero.diff)
+    }
+
+    @Test
+    fun stocktakeDifferenceLabelsAndSign() {
+        val deficit = StocktakeDifferenceCalculation.calculate(85, 80)
+        assertEquals(5L, deficit.diff)
+        assertEquals("عجز", deficit.label)
+        val surplus = StocktakeDifferenceCalculation.calculate(80, 85)
+        assertEquals(-5L, surplus.diff)
+        assertEquals("زيادة", surplus.label)
+    }
+
+    @Test
     fun fixedDiscountAcceptsZeroAndExactLineTotal() {
         assertEquals(1000L, (FixedDiscount.validate(1000, 0) as DomainResult.Success).value)
         assertEquals(0L, (FixedDiscount.validate(1000, 1000) as DomainResult.Success).value)

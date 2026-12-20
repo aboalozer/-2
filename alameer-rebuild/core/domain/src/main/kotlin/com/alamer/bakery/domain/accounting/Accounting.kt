@@ -7,6 +7,56 @@ sealed interface DomainResult<out T> {
     data class Failure(val code: String, val message: String) : DomainResult<Nothing>
 }
 
+data class BranchDailyStatement(
+    val consumed: Long,
+    val sales: Long,
+    val expected: Long,
+    val diff: Long?,
+    val actualCashEntered: Boolean,
+)
+
+object BranchDailyStatementCalculation {
+    fun calculate(
+        openingQty: Long,
+        incomingQty: Long,
+        closingActualQty: Long,
+        wasteQty: Long,
+        dailyRetailPrice: Long,
+        branchExpenses: Long,
+        actualCash: Long?,
+    ): BranchDailyStatement {
+        require(openingQty >= 0 && incomingQty >= 0 && closingActualQty >= 0 && wasteQty >= 0)
+        require(dailyRetailPrice >= 0 && branchExpenses >= 0)
+        require(actualCash == null || actualCash >= 0)
+        require(openingQty + incomingQty >= closingActualQty + wasteQty) { "الكمية المستهلكة لا يمكن أن تكون سالبة" }
+        val consumed = openingQty + incomingQty - closingActualQty - wasteQty
+        val sales = consumed * dailyRetailPrice
+        val expected = sales - branchExpenses
+        return BranchDailyStatement(
+            consumed = consumed,
+            sales = sales,
+            expected = expected,
+            diff = actualCash?.let { expected - it },
+            actualCashEntered = actualCash != null,
+        )
+    }
+}
+
+data class StocktakeDifference(val diff: Long) {
+    val label: String get() = when {
+        diff > 0 -> "عجز"
+        diff < 0 -> "زيادة"
+        else -> "مطابق"
+    }
+}
+
+object StocktakeDifferenceCalculation {
+    fun calculate(computedQty: Long, actualQty: Long): StocktakeDifference {
+        require(computedQty >= 0 && actualQty >= 0)
+        return StocktakeDifference(computedQty - actualQty)
+    }
+}
+
 object FixedDiscount {
     sealed interface DiscountInput {
         data class FixedAmount(val amount: Long) : DiscountInput
