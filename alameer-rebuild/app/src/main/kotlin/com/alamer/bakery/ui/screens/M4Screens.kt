@@ -91,7 +91,7 @@ fun SettingsScreen(container: AlAmerContainer) {
             }
         }
     }
-    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(arrayOf("application/zip", "application/octet-stream"))) { uri ->
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
             scope.launch(Dispatchers.IO) {
                 try {
