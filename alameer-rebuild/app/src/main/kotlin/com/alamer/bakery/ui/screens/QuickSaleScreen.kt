@@ -334,6 +334,7 @@ fun QuickSaleScreen(container: AlAmerContainer) {
             cart = cart,
             onDismiss = { checkoutOpen = false },
             onSuccess = { checkoutOpen = false; cart = emptyList(); message = it },
+            onCustomerAdded = { loadTick++ },
         )
     }
     if (addProductOpen) {
@@ -357,6 +358,7 @@ private fun CheckoutDialog(
     cart: List<CartLine>,
     onDismiss: () -> Unit,
     onSuccess: (String) -> Unit,
+    onCustomerAdded: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var selectedCustomer by remember { mutableStateOf(customers.firstOrNull()) }
@@ -404,6 +406,7 @@ private fun CheckoutDialog(
                                 container.masterDataRepository.saveCustomer(MasterCustomerRequest(name = quickCustomerName, phone = null, note = null, active = true))
                                 feedback = "تم إضافة العميل؛ افتح القائمة واختره"
                                 quickCustomerName = ""
+                                onCustomerAdded()
                             } catch (e: Exception) { feedback = e.message ?: "تعذر إضافة العميل" }
                         }
                     }) { Text("إضافة عميل سريع") }

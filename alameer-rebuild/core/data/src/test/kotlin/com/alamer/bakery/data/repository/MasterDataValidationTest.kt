@@ -23,4 +23,19 @@ class MasterDataValidationTest {
         MasterDataValidation.requireHexColor("#205B44")
         assertThrows(IllegalArgumentException::class.java) { MasterDataValidation.requireHexColor("205B44") }
     }
+
+    @Test fun namesAreTrimmedBeforeValidation() {
+        assertEquals("عامل", MasterDataValidation.requireName("  عامل  "))
+    }
+
+    @Test fun hexColorsMayBeNullOrBlankForOptionalMasterData() {
+        assertEquals(null, MasterDataValidation.requireHexColorOrNull(null))
+        assertEquals(null, MasterDataValidation.requireHexColorOrNull(""))
+    }
+
+    @Test fun invalidHexColorsAreRejectedForOptionalMasterData() {
+        assertThrows(IllegalArgumentException::class.java) {
+            MasterDataValidation.requireHexColorOrNull("205B44")
+        }
+    }
 }

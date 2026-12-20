@@ -127,6 +127,7 @@ fun MasterCatalogScreen(container: AlAmerContainer) {
 @Composable
 fun CustomersReceiptsScreen(container: AlAmerContainer, receiptsOnly: Boolean) {
     var customers by remember { mutableStateOf(emptyList<com.alamer.bakery.data.db.entity.CustomersEntity>()) }
+    var payments by remember { mutableStateOf(emptyList<com.alamer.bakery.data.db.entity.PaymentsEntity>()) }
     var selectedId by remember { mutableStateOf<Long?>(null) }
     var search by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
@@ -135,6 +136,9 @@ fun CustomersReceiptsScreen(container: AlAmerContainer, receiptsOnly: Boolean) {
     var feedback by remember { mutableStateOf("") }
     suspend fun load() { customers = container.masterDataRepository.customers(search) }
     LaunchedEffect(search) { withContext(Dispatchers.IO) { load() } }
+    LaunchedEffect(selectedId) {
+        payments = selectedId?.let { withContext(Dispatchers.IO) { container.masterDataRepository.payments(it) } } ?: emptyList()
+    }
 
     Column(Modifier.fillMaxSize().background(AlamerBackground)) {
         M5Header(if (receiptsOnly) "إيصالات العملاء" else "العملاء", "إدارة العملاء وإيصالات التسديد")
@@ -159,8 +163,13 @@ fun CustomersReceiptsScreen(container: AlAmerContainer, receiptsOnly: Boolean) {
                     try {
                         container.masterDataRepository.createPayment(PaymentReceiptRequest(UUID.randomUUID().toString(), null, id, amount.toLongOrNull() ?: 0, LocalDate.now().format(m5Date), null, 1))
                         amount = ""; feedback = "تم حفظ إيصال التسديد"
+                        payments = container.masterDataRepository.payments(id)
                     } catch (e: Exception) { feedback = e.message ?: "تعذر حفظ الإيصال" }
                 }) { Text("حفظ إيصال") }
+                Text("الإيصالات السابقة", fontWeight = FontWeight.Bold)
+                payments.forEach { payment ->
+                    Text("${payment.receipt_no ?: "إيصال"} — ${Money.money(payment.amount)} — ${payment.pay_date}")
+                }
             }
             if (feedback.isNotEmpty()) Text(feedback)
         }

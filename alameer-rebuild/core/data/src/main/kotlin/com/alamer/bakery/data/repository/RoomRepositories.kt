@@ -179,8 +179,9 @@ class RoomWorkerLedgerRepository(private val db: AppDatabase) : WorkerLedgerRepo
 }
 
 object MasterDataValidation {
-    fun requireName(value: String) {
+    fun requireName(value: String): String {
         require(value.isNotBlank()) { "الاسم مطلوب" }
+        return value.trim()
     }
     fun requireNonNegative(value: Long, field: String) {
         require(value >= 0) { "$field يجب ألا يكون سالباً" }
@@ -191,6 +192,11 @@ object MasterDataValidation {
     fun requireHexColor(value: String?) {
         if (value.isNullOrBlank()) return
         require(Regex("^#[0-9A-Fa-f]{6}$").matches(value)) { "لون المنتج يجب أن يكون بصيغة HEX مثل #205B44" }
+    }
+    fun requireHexColorOrNull(value: String?): String? {
+        if (value.isNullOrBlank()) return null
+        requireHexColor(value)
+        return value
     }
 }
 
@@ -251,7 +257,8 @@ class RoomMasterDataRepository(private val db: AppDatabase) : MasterDataReposito
         return com.alamer.bakery.data.db.T11Service(db).create("worker_advances", request.requestId) {
             val advanceId = dao.insertWorkerAdvance(WorkerAdvancesEntity(worker_id = request.workerId, amount = request.amount, advance_date = request.date, note = request.note, created_by = request.createdBy, created_at = now, status = "active", updated_at = null, source_type = "manual", source_id = null, line_no = 0, request_id = request.requestId))
             val mirrorId = "mirror-" + request.requestId
-            val expenseId = dao.insertExpense(ExpensesEntity(expense_date = request.date, name = "سلفة عامل", amount = request.amount, status = "active", source_type = "worker_advance", source_id = advanceId, line_no = 0, note = request.note, created_by = request.createdBy, created_at = now, voided_at = null, void_reason = null, updated_at = null, request_id = mirrorId))
+            val workerName = dao.workers().firstOrNull { it.id == request.workerId }?.name
+            val expenseId = dao.insertExpense(ExpensesEntity(expense_date = request.date, name = listOfNotNull("سلفة عامل", workerName).joinToString(" — "), amount = request.amount, status = "active", source_type = "worker_advance", source_id = advanceId, line_no = 0, note = request.note, created_by = request.createdBy, created_at = now, voided_at = null, void_reason = null, updated_at = null, request_id = mirrorId))
             db.createRequestDao().insert(com.alamer.bakery.data.db.entity.CreateRequestResultsEntity(mirrorId, "expenses", expenseId.toString(), now))
             advanceId
         }
@@ -261,7 +268,8 @@ class RoomMasterDataRepository(private val db: AppDatabase) : MasterDataReposito
         return com.alamer.bakery.data.db.T11Service(db).create("worker_payments", request.requestId) {
             val paymentId = dao.insertWorkerPayment(WorkerPaymentsEntity(worker_id = request.workerId, amount = request.amount, pay_date = request.date, note = request.note, created_by = request.createdBy, created_at = now, status = "active", updated_at = null, source_type = "manual", source_id = null, line_no = 0, request_id = request.requestId))
             val mirrorId = "mirror-" + request.requestId
-            val expenseId = dao.insertExpense(ExpensesEntity(expense_date = request.date, name = "دفعة عامل", amount = request.amount, status = "active", source_type = "worker_payment", source_id = paymentId, line_no = 0, note = request.note, created_by = request.createdBy, created_at = now, voided_at = null, void_reason = null, updated_at = null, request_id = mirrorId))
+            val workerName = dao.workers().firstOrNull { it.id == request.workerId }?.name
+            val expenseId = dao.insertExpense(ExpensesEntity(expense_date = request.date, name = listOfNotNull("دفعة عامل", workerName).joinToString(" — "), amount = request.amount, status = "active", source_type = "worker_payment", source_id = paymentId, line_no = 0, note = request.note, created_by = request.createdBy, created_at = now, voided_at = null, void_reason = null, updated_at = null, request_id = mirrorId))
             db.createRequestDao().insert(com.alamer.bakery.data.db.entity.CreateRequestResultsEntity(mirrorId, "expenses", expenseId.toString(), now))
             paymentId
         }

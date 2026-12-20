@@ -226,7 +226,8 @@ fun WorkerLedgerScreen(container: AlAmerContainer) {
         balances.forEach { balance ->
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, AlamerBorder), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("العامل ${balance.workerId}", fontWeight = FontWeight.Bold)
+                    val workerName = workers.firstOrNull { it.id == balance.workerId }?.name ?: "عامل رقم ${balance.workerId}"
+                    Text(workerName, fontWeight = FontWeight.Bold)
                     Text("باقي له: ${Money.money(balance.dueToWorker)}")
                     Text("باقي عليه: ${Money.money(balance.dueFromWorker)}")
                 }
