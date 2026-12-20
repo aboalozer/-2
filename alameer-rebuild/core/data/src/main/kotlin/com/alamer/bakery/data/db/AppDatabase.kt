@@ -12,6 +12,7 @@ import com.alamer.bakery.data.db.dao.ProductionDao
 import com.alamer.bakery.data.db.dao.AuditDao
 import com.alamer.bakery.data.db.dao.WorkerLedgerDao
 import com.alamer.bakery.data.db.dao.CustomerBalanceDao
+import com.alamer.bakery.data.db.dao.M7Dao
 import com.alamer.bakery.data.db.entity.AdjustmentsEntity
 import com.alamer.bakery.data.db.entity.AppSessionEntity
 import com.alamer.bakery.data.db.entity.AttendanceEntity
@@ -122,6 +123,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun customerBalanceDao(): CustomerBalanceDao
     abstract fun masterDataDao(): com.alamer.bakery.data.db.dao.MasterDataDao
     abstract fun m6Dao(): com.alamer.bakery.data.db.dao.M6Dao
+    abstract fun m7Dao(): M7Dao
 
     companion object {
         const val NAME = "alamer.db"

@@ -32,4 +32,5 @@ class AlAmerContainer(context: android.content.Context) {
     val workerLedgerRepository = RoomWorkerLedgerRepository(database)
     val masterDataRepository = RoomMasterDataRepository(database)
     val m6Repository = RoomM6Repository(database)
+    val m7Repository = com.alamer.bakery.data.repository.RoomM7Repository(database)
 }

@@ -16,4 +16,10 @@ interface InvoiceDao {
 
     @Query("SELECT * FROM invoices WHERE id = :id")
     fun findById(id: Long): InvoicesEntity?
+
+    @Query("SELECT * FROM invoices WHERE status='active' ORDER BY invoice_date DESC,id DESC")
+    fun listAll(): List<InvoicesEntity>
+
+    @Query("SELECT * FROM invoice_lines WHERE invoice_id=:invoiceId ORDER BY line_no")
+    fun lines(invoiceId: Long): List<InvoiceLinesEntity>
 }
