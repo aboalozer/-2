@@ -1,6 +1,7 @@
 package com.alamer.bakery.ui.screens
 
 import android.content.ContentValues
+import android.database.Cursor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,7 +58,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.sqlite.db.SupportSQLiteCursor
 import com.alamer.bakery.AlAmerContainer
 import com.alamer.bakery.data.repository.SaleLineRequest
 import com.alamer.bakery.data.repository.SaleRequest
@@ -99,21 +99,21 @@ private fun safeColor(value: String?): Color {
     }
 }
 
-private fun SupportSQLiteCursor.stringColumn(name: String): String? {
+private fun Cursor.stringColumn(name: String): String? {
     val column = getColumnIndex(name)
     return if (column >= 0 && !isNull(column)) getString(column) else null
 }
 
-private fun SupportSQLiteCursor.longColumn(name: String): Long? {
+private fun Cursor.longColumn(name: String): Long? {
     val column = getColumnIndex(name)
     return if (column >= 0 && !isNull(column)) getLong(column) else null
 }
 
-private fun SupportSQLiteCursor.requiredStringColumn(name: String): String {
+private fun Cursor.requiredStringColumn(name: String): String {
     return stringColumn(name) ?: ""
 }
 
-private fun SupportSQLiteCursor.requiredLongColumn(name: String): Long {
+private fun Cursor.requiredLongColumn(name: String): Long {
     return longColumn(name) ?: 0L
 }
 
