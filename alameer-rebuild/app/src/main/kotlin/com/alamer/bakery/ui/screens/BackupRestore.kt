@@ -53,7 +53,10 @@ object BackupRestore {
 
         val db = SQLiteDatabase.openDatabase(extracted.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
         db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
-            if (!cursor.moveToFirst() || cursor.getString(0) != "ok") {
+            val resultIndex = cursor.getColumnIndex("integrity_check")
+            if (!cursor.moveToFirst() || resultIndex < 0 || cursor.isNull(resultIndex) ||
+                cursor.getString(resultIndex) != "ok"
+            ) {
                 db.close()
                 throw IllegalArgumentException("فشل فحص سلامة النسخة")
             }

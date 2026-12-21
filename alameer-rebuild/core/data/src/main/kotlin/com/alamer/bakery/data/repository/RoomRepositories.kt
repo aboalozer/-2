@@ -100,7 +100,10 @@ class RoomSaleRepository(private val db: AppDatabase) : SaleRepository {
         db.openHelper.readableDatabase.query(
             "SELECT u.id FROM app_session s JOIN users u ON u.id=s.user_id WHERE s.id=1 AND u.is_owner=1 AND u.is_active=1"
         ).use { cursor ->
-            if (cursor.moveToFirst()) return cursor.getLong(0)
+            val idIndex = cursor.getColumnIndex("id")
+            if (cursor.moveToFirst() && idIndex >= 0 && !cursor.isNull(idIndex)) {
+                return cursor.getLong(idIndex)
+            }
         }
         db.openHelper.writableDatabase.execSQL(
             "INSERT OR IGNORE INTO users (id, username, is_owner, is_active, created_at) VALUES (1,'owner',1,1,datetime('now','localtime'))"

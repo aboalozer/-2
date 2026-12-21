@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.sqlite.db.SupportSQLiteCursor
 import com.alamer.bakery.AlAmerContainer
 import com.alamer.bakery.data.repository.SaleLineRequest
 import com.alamer.bakery.data.repository.SaleRequest
@@ -98,6 +99,24 @@ private fun safeColor(value: String?): Color {
     }
 }
 
+private fun SupportSQLiteCursor.stringColumn(name: String): String? {
+    val column = getColumnIndex(name)
+    return if (column >= 0 && !isNull(column)) getString(column) else null
+}
+
+private fun SupportSQLiteCursor.longColumn(name: String): Long? {
+    val column = getColumnIndex(name)
+    return if (column >= 0 && !isNull(column)) getLong(column) else null
+}
+
+private fun SupportSQLiteCursor.requiredStringColumn(name: String): String {
+    return stringColumn(name) ?: ""
+}
+
+private fun SupportSQLiteCursor.requiredLongColumn(name: String): Long {
+    return longColumn(name) ?: 0L
+}
+
 @Composable
 fun QuickSaleScreen(container: AlAmerContainer) {
     val scope = rememberCoroutineScope()
@@ -117,21 +136,32 @@ fun QuickSaleScreen(container: AlAmerContainer) {
         val db = container.database.openHelper.readableDatabase
         val loadedProducts = mutableListOf<QuickProduct>()
         db.query(
-            "SELECT p.id,p.name,p.retail_price,p.wholesale_price,p.last_sale_price,p.category_id,p.color,u.name FROM products p LEFT JOIN units u ON u.id=p.unit_id WHERE p.is_active=1 ORDER BY p.name",
+            "SELECT p.id AS product_id,p.name AS product_name,p.retail_price,p.wholesale_price,p.last_sale_price,p.category_id,p.color,u.name AS unit_name FROM products p LEFT JOIN units u ON u.id=p.unit_id WHERE p.is_active=1 ORDER BY p.name",
         ).use { cursor ->
             while (cursor.moveToNext()) loadedProducts += QuickProduct(
-                cursor.getLong(0), cursor.getString(1), cursor.getLong(2), cursor.getLong(3),
-                cursor.takeIf { !it.isNull(4) }?.getLong(4), cursor.getString(8).orEmpty(),
-                cursor.takeIf { !it.isNull(5) }?.getLong(5), cursor.getString(6),
+                cursor.requiredLongColumn("product_id"),
+                cursor.requiredStringColumn("product_name"),
+                cursor.requiredLongColumn("retail_price"),
+                cursor.requiredLongColumn("wholesale_price"),
+                cursor.longColumn("last_sale_price"),
+                cursor.requiredStringColumn("unit_name"),
+                cursor.longColumn("category_id"),
+                cursor.stringColumn("color"),
             )
         }
         val loadedCategories = mutableListOf<QuickCategory>()
         db.query("SELECT id,name FROM categories WHERE is_active=1 ORDER BY sort_order,name").use { cursor ->
-            while (cursor.moveToNext()) loadedCategories += QuickCategory(cursor.getLong(0), cursor.getString(1))
+            while (cursor.moveToNext()) loadedCategories += QuickCategory(
+                cursor.requiredLongColumn("id"),
+                cursor.requiredStringColumn("name"),
+            )
         }
         val loadedCustomers = mutableListOf<QuickCustomer>()
         db.query("SELECT id,name FROM customers WHERE is_active=1 ORDER BY name").use { cursor ->
-            while (cursor.moveToNext()) loadedCustomers += QuickCustomer(cursor.getLong(0), cursor.getString(1))
+            while (cursor.moveToNext()) loadedCustomers += QuickCustomer(
+                cursor.requiredLongColumn("id"),
+                cursor.requiredStringColumn("name"),
+            )
         }
         products = loadedProducts
         categories = loadedCategories
@@ -192,7 +222,7 @@ fun QuickSaleScreen(container: AlAmerContainer) {
                         value = search,
                         onValueChange = { search = it },
                         placeholder = { Text("ابحث عن صنف...", color = AlamerMuted) },
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).height(56.dp),
                         shape = RoundedCornerShape(10.dp),
                         singleLine = true,
                     )
@@ -200,7 +230,7 @@ fun QuickSaleScreen(container: AlAmerContainer) {
                         onClick = { },
                         colors = ButtonDefaults.buttonColors(containerColor = AlamerGold, contentColor = AlamerGoldText),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.height(48.dp),
+                        modifier = Modifier.height(56.dp),
                     ) { Text("بحث", fontWeight = FontWeight.Bold) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -566,7 +596,7 @@ private fun QuickAddProductDialog(container: AlAmerContainer, categories: List<Q
                             val db = container.database.openHelper.writableDatabase
                             var unitId: Long
                             db.query("SELECT id FROM units WHERE is_active=1 ORDER BY id LIMIT 1").use { cursor ->
-                                unitId = if (cursor.moveToFirst()) cursor.getLong(0) else {
+                                unitId = if (cursor.moveToFirst()) cursor.requiredLongColumn("id") else {
                                     db.insert("units", 0, ContentValues().apply {
                                         put("name", "قطعة"); put("is_active", 1)
                                     }).also { if (it < 1) throw IllegalStateException("تعذر إنشاء وحدة") }
