@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -47,12 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.runtime.CompositionLocalProvider
 import com.alamer.bakery.AlAmerContainer
 import com.alamer.bakery.data.repository.SaleLineRequest
 import com.alamer.bakery.data.repository.SaleRequest
@@ -78,10 +82,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-private data class QuickProduct(val id: Long, val name: String, val price: Long, val unit: String, val categoryId: Long?, val color: String?)
+private data class QuickProduct(val id: Long, val name: String, val retailPrice: Long, val wholesalePrice: Long, val lastSalePrice: Long?, val unit: String, val categoryId: Long?, val color: String?)
 private data class QuickCategory(val id: Long, val name: String)
 private data class QuickCustomer(val id: Long, val name: String)
-private data class CartLine(val product: QuickProduct, val quantity: Int = 1, val discount: String = "0")
+private data class CartLine(val product: QuickProduct, val quantity: Int = 1, val unitPrice: String, val discount: String = "0")
 
 private val saleDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 private val saleDateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -107,17 +111,18 @@ fun QuickSaleScreen(container: AlAmerContainer) {
     var addProductOpen by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var loadTick by remember { mutableStateOf(0) }
+    var invoiceType by remember { mutableStateOf("wholesale") }
 
     suspend fun loadDatabase() {
         val db = container.database.openHelper.readableDatabase
         val loadedProducts = mutableListOf<QuickProduct>()
         db.query(
-            "SELECT p.id,p.name,p.retail_price,p.category_id,p.color,u.name FROM products p LEFT JOIN units u ON u.id=p.unit_id WHERE p.is_active=1 ORDER BY p.name",
+            "SELECT p.id,p.name,p.retail_price,p.wholesale_price,p.last_sale_price,p.category_id,p.color,u.name FROM products p LEFT JOIN units u ON u.id=p.unit_id WHERE p.is_active=1 ORDER BY p.name",
         ).use { cursor ->
             while (cursor.moveToNext()) loadedProducts += QuickProduct(
-                cursor.getLong(0), cursor.getString(1), cursor.getLong(2),
-                cursor.getString(5).orEmpty(), cursor.takeIf { !it.isNull(3) }?.getLong(3),
-                cursor.getString(4),
+                cursor.getLong(0), cursor.getString(1), cursor.getLong(2), cursor.getLong(3),
+                cursor.takeIf { !it.isNull(4) }?.getLong(4), cursor.getString(8).orEmpty(),
+                cursor.takeIf { !it.isNull(5) }?.getLong(5), cursor.getString(6),
             )
         }
         val loadedCategories = mutableListOf<QuickCategory>()
@@ -141,7 +146,11 @@ fun QuickSaleScreen(container: AlAmerContainer) {
         val index = cart.indexOfFirst { it.product.id == product.id }
         cart = if (index >= 0) cart.mapIndexed { i, line ->
             if (i == index) line.copy(quantity = line.quantity + 1) else line
-        } else cart + CartLine(product)
+        } else cart + CartLine(
+            product = product,
+            unitPrice = (product.lastSalePrice?.takeIf { it > 0 }
+                ?: if (invoiceType == "wholesale") product.wholesalePrice else product.retailPrice).toString(),
+        )
     }
 
     val filtered = products.filter { product ->
@@ -149,7 +158,7 @@ fun QuickSaleScreen(container: AlAmerContainer) {
             (search.isBlank() || product.name.contains(search.trim(), ignoreCase = true))
     }
     val grossById = remember(cart) {
-        cart.associate { it.product.id to it.product.price * it.quantity }
+        cart.associate { it.product.id to (it.unitPrice.toLongOrNull() ?: 0) * it.quantity }
     }
     val discountInvalid = cart.any {
         val discount = it.discount.toLongOrNull()
@@ -193,6 +202,22 @@ fun QuickSaleScreen(container: AlAmerContainer) {
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.height(48.dp),
                     ) { Text("بحث", fontWeight = FontWeight.Bold) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("نوع الفاتورة", color = Color.White, modifier = Modifier.weight(1f))
+                    listOf("wholesale" to "جملة", "retail" to "تجزئة").forEach { (type, label) ->
+                        FilterChip(
+                            selected = invoiceType == type,
+                            onClick = { invoiceType = type },
+                            label = { Text(label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AlamerGold,
+                                selectedLabelColor = AlamerGoldText,
+                                containerColor = Color.White,
+                                labelColor = AlamerPrimary,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -250,7 +275,12 @@ fun QuickSaleScreen(container: AlAmerContainer) {
                                     Spacer(Modifier.height(10.dp))
                                     Text(product.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
                                     Text(product.unit.ifBlank { "قطعة" }, color = AlamerMutedSecondary, fontSize = 11.sp)
-                                    Text(Money.money(product.price), color = AlamerPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        Money.money(product.lastSalePrice?.takeIf { it > 0 } ?: if (invoiceType == "wholesale") product.wholesalePrice else product.retailPrice),
+                                        color = AlamerPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
                                 }
                             }
                         }
@@ -267,7 +297,8 @@ fun QuickSaleScreen(container: AlAmerContainer) {
                     } else {
                         Column {
                             cart.forEachIndexed { index, line ->
-                                val gross = line.product.price * line.quantity
+                                val unitPrice = line.unitPrice.toLongOrNull() ?: 0
+                                val gross = unitPrice * line.quantity
                                 val discount = line.discount.toLongOrNull()
                                 val excess = discount != null && discount > gross
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -285,6 +316,17 @@ fun QuickSaleScreen(container: AlAmerContainer) {
                                                 cart = cart.mapIndexed { i, item -> if (i == index) item.copy(quantity = item.quantity + 1) else item }
                                             }, contentAlignment = Alignment.Center) { Text("+", color = AlamerPrimary, fontWeight = FontWeight.Bold) }
                                         }
+                                        OutlinedTextField(
+                                            value = line.unitPrice,
+                                            onValueChange = { value ->
+                                                if (value.all(Char::isDigit) || value.isEmpty()) {
+                                                    cart = cart.mapIndexed { i, item -> if (i == index) item.copy(unitPrice = value) else item }
+                                                }
+                                            },
+                                            label = { Text("سعر الوحدة") },
+                                            modifier = Modifier.width(120.dp).height(58.dp),
+                                            singleLine = true,
+                                        )
                                         OutlinedTextField(
                                             value = line.discount,
                                             onValueChange = { value ->
@@ -332,6 +374,7 @@ fun QuickSaleScreen(container: AlAmerContainer) {
             customers = customers,
             total = total,
             cart = cart,
+            invoiceType = invoiceType,
             onDismiss = { checkoutOpen = false },
             onSuccess = { checkoutOpen = false; cart = emptyList(); message = it },
             onCustomerAdded = { loadTick++ },
@@ -346,7 +389,9 @@ fun QuickSaleScreen(container: AlAmerContainer) {
         )
     }
     if (message.isNotEmpty()) {
-        AlertDialog(onDismissRequest = { message = "" }, confirmButton = { TextButton(onClick = { message = "" }) { Text("حسنًا") } }, text = { Text(message) })
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            AlertDialog(onDismissRequest = { message = "" }, confirmButton = { TextButton(onClick = { message = "" }) { Text("حسنًا") } }, text = { Text(message, modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) })
+        }
     }
 }
 
@@ -356,6 +401,7 @@ private fun CheckoutDialog(
     customers: List<QuickCustomer>,
     total: Long,
     cart: List<CartLine>,
+    invoiceType: String,
     onDismiss: () -> Unit,
     onSuccess: (String) -> Unit,
     onCustomerAdded: () -> Unit,
@@ -367,6 +413,8 @@ private fun CheckoutDialog(
     var paid by remember { mutableStateOf("0") }
     var showPreviousSetting by remember { mutableStateOf(false) }
     var previousBalance by remember { mutableStateOf<Long?>(null) }
+    var availableCredit by remember { mutableStateOf(0L) }
+    var useCredit by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf("") }
     var quickCustomerName by remember { mutableStateOf("") }
 
@@ -374,14 +422,28 @@ private fun CheckoutDialog(
         showPreviousSetting = container.shopSettingsRepository.get("show_previous_balance")?.lowercase() in listOf("1", "true", "on")
     }
     LaunchedEffect(selectedCustomer, showPreviousSetting) {
-        previousBalance = if (showPreviousSetting && selectedCustomer != null) withContext(Dispatchers.IO) {
-            container.database.customerBalanceDao().balance(selectedCustomer!!.id)
-        } else null
+        if (selectedCustomer != null) {
+            val balance = withContext(Dispatchers.IO) { container.database.customerBalanceDao().balance(selectedCustomer!!.id) }
+            previousBalance = if (showPreviousSetting) balance else null
+            availableCredit = if (balance < 0) -balance else 0
+        } else {
+            previousBalance = null
+            availableCredit = 0
+        }
+    }
+    val appliedCredit = if (useCredit) kotlin.math.min(availableCredit, total) else 0L
+    LaunchedEffect(paymentMethod, appliedCredit, total) {
+        paid = when (paymentMethod) {
+            "cash" -> (total - appliedCredit).coerceAtLeast(0).toString()
+            "debt" -> "0"
+            else -> if (paid.isBlank()) "0" else paid
+        }
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(Modifier.fillMaxSize().background(Color(0x99173327)).padding(16.dp), contentAlignment = Alignment.Center) {
-            Surface(color = Color.White, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
+            Surface(color = Color.White, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("إتمام البيع", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Box {
@@ -419,11 +481,20 @@ private fun CheckoutDialog(
                     }
                     if (paymentMethod == "partial") {
                         OutlinedTextField(value = paid, onValueChange = { if (it.all(Char::isDigit) || it.isEmpty()) paid = it }, label = { Text("المبلغ المدفوع") }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text("المبلغ المدفوع: ${Money.money(paid.toLongOrNull() ?: 0)}")
                     }
                     if (showPreviousSetting && previousBalance != null && previousBalance != 0L) {
                         Text("الرصيد السابق: ${Money.money(kotlin.math.abs(previousBalance!!))}", color = AlamerLineText)
                     }
+                    if (availableCredit > 0) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = useCredit, onCheckedChange = { useCredit = it })
+                            Text("المقاصة (الرصيد الدائن): ${Money.money(appliedCredit)}")
+                        }
+                    }
                     Text("الإجمالي: ${Money.money(total)}", color = AlamerPrimary, fontWeight = FontWeight.Bold)
+                    Text("المتبقي: ${Money.money((total - appliedCredit - (paid.toLongOrNull() ?: 0)).coerceAtLeast(0))}", color = AlamerLineText)
                     if (feedback.isNotEmpty()) Text(feedback, color = AlamerPrimary)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("إلغاء") }
@@ -435,33 +506,37 @@ private fun CheckoutDialog(
                                     try {
                                         val saleLines = cart.mapIndexed { index, line ->
                                             val discount = line.discount.toLongOrNull() ?: 0
-                                            SaleLineRequest(index + 1, line.product.id, line.quantity.toLong(), line.product.price, discount)
+                                            SaleLineRequest(index + 1, line.product.id, line.quantity.toLong(), line.unitPrice.toLongOrNull() ?: 0, discount)
                                         }
                                         val request = SaleRequest(
                                             UUID.randomUUID().toString(),
                                             "QS-${System.currentTimeMillis()}",
-                                            "retail",
+                                            invoiceType,
                                             paymentMethod,
                                             if (paymentMethod == "debt") "آجل" else null,
                                             customer.id,
                                             LocalDate.now().format(saleDateFormatter),
                                             1,
                                             LocalDateTime.now().format(saleDateTimeFormatter),
-                                            paid.toLongOrNull() ?: 0,
-                                            0,
+                                            if (paymentMethod == "debt") 0 else paid.toLongOrNull() ?: 0,
+                                            appliedCredit,
                                             saleLines,
                                         )
                                         val result = withContext(Dispatchers.IO) { container.saleRepository.create(request) }
                                         feedback = if (result.replayed) "تمت معالجة الطلب سابقاً ولم يُكرر الحفظ" else "تم حفظ الفاتورة بنجاح"
                                         onSuccess(feedback)
                                     } catch (e: Exception) {
-                                        feedback = e.message?.substringAfter(": ") ?: "تعذر حفظ الفاتورة"
+                                        val raw = e.message.orEmpty()
+                                        feedback = if ("1811" in raw || "SQLITE_CONSTRAINT_TRIGGER" in raw.uppercase() || "CONSTRAINT_TRIGGER" in raw.uppercase()) {
+                                            "تعذر حفظ الفاتورة بسبب إعداد قاعدة البيانات أو صلاحيات الإنشاء. يرجى إعادة المحاولة."
+                                        } else raw.substringAfter(": ")
                                     }
                                 }
                             },
                             modifier = Modifier.weight(1f),
                         ) { Text("حفظ") }
                     }
+                }
                 }
             }
         }
@@ -475,6 +550,7 @@ private fun QuickAddProductDialog(container: AlAmerContainer, categories: List<Q
     var selectedCategory by remember { mutableStateOf(categories.firstOrNull()) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -510,7 +586,7 @@ private fun QuickAddProductDialog(container: AlAmerContainer, categories: List<Q
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
         title = { Text("إضافة صنف") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("اسم الصنف") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(price, { if (it.all(Char::isDigit) || it.isEmpty()) price = it }, label = { Text("سعر البيع") }, modifier = Modifier.fillMaxWidth())
                 if (categories.isNotEmpty()) {
@@ -526,4 +602,5 @@ private fun QuickAddProductDialog(container: AlAmerContainer, categories: List<Q
             }
         },
     )
+    }
 }

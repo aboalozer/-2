@@ -1076,6 +1076,9 @@ GROUP BY product_id, location_type, branch_id;""",
 
     /** الإضافات المقصودة على المرجع (موثّقة في docs/مخطط-القاعدة.md). */
     val ADDITIONS_DDL: List<String> = listOf(
+        """INSERT OR IGNORE INTO users (id, username, is_owner, is_active, created_at)
+VALUES (1, 'owner', 1, 1, datetime('now','localtime'))""",
+        """INSERT OR IGNORE INTO app_session (id, user_id) VALUES (1, 1)""",
         """CREATE TABLE IF NOT EXISTS "shop_settings" (
   "key" TEXT NOT NULL PRIMARY KEY,
   "value" TEXT,

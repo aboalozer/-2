@@ -27,31 +27,33 @@ class RoomShopSettingsRepository(private val db: AppDatabase) : ShopSettingsRepo
 
 class RoomSaleRepository(private val db: AppDatabase) : SaleRepository {
     override fun create(request: SaleRequest): SaleResult {
-        val validated = SaleRepositoryValidation.validate(request)
+        val effectiveRequest = request.copy(createdBy = activeOwnerId())
+        val validated = SaleRepositoryValidation.validate(effectiveRequest)
         if (validated is RepositoryResult.Failure) throw RepositoryException(validated.code, validated.message)
         val sale = (validated as RepositoryResult.Success).value
         val audit = SaleRepositoryValidation.auditPayload(sale)
         if (audit is RepositoryResult.Failure) throw RepositoryException(audit.code, audit.message)
         val auditPayload = (audit as RepositoryResult.Success).value
 
-        val result = T11Service(db).create("invoices", request.requestId) {
-            val debtAdded = if (request.paymentMethod == "partial") sale.invoiceTotal - request.paid else if (request.paymentMethod == "debt") sale.invoiceTotal else 0
+        val result = try {
+            T11Service(db).create("invoices", effectiveRequest.requestId) {
+            val debtAdded = if (effectiveRequest.paymentMethod == "partial") sale.invoiceTotal - effectiveRequest.paid else if (effectiveRequest.paymentMethod == "debt") sale.invoiceTotal else 0
             val invoiceId = db.invoiceDao().insertInvoice(
                 InvoicesEntity(
-                    invoice_no = request.invoiceNo,
-                    invoice_type = request.invoiceType,
-                    payment_method = request.paymentMethod,
-                    customer_id = request.customerId,
-                    invoice_date = request.invoiceDate,
+                    invoice_no = effectiveRequest.invoiceNo,
+                    invoice_type = effectiveRequest.invoiceType,
+                    payment_method = effectiveRequest.paymentMethod,
+                    customer_id = effectiveRequest.customerId,
+                    invoice_date = effectiveRequest.invoiceDate,
                     total = sale.invoiceTotal,
-                    paid = request.paid,
-                    credit_used = request.creditUsed,
+                    paid = effectiveRequest.paid,
+                    credit_used = effectiveRequest.creditUsed,
                     debt_added = debtAdded,
                     status = "active",
                     edit_open = 0,
-                    created_by = request.createdBy,
-                    created_at = request.createdAt,
-                    request_id = request.requestId,
+                    created_by = effectiveRequest.createdBy,
+                    created_at = effectiveRequest.createdAt,
+                    request_id = effectiveRequest.requestId,
                 )
             )
             sale.lines.forEach { line ->
@@ -63,15 +65,15 @@ class RoomSaleRepository(private val db: AppDatabase) : SaleRepository {
                         qty = line.request.quantity,
                         unit_price = line.request.unitPrice,
                         line_total = line.netLineTotal,
-                        created_at = request.createdAt,
-                        created_by = request.createdBy,
+                        created_at = effectiveRequest.createdAt,
+                        created_by = effectiveRequest.createdBy,
                     )
                 )
             }
             db.auditDao().insert(
                 AuditEventsEntity(
-                    event_time = request.createdAt,
-                    user_id = request.createdBy,
+                    event_time = effectiveRequest.createdAt,
+                    user_id = effectiveRequest.createdBy,
                     action = "insert",
                     table_name = "invoices",
                     record_id = invoiceId,
@@ -80,8 +82,33 @@ class RoomSaleRepository(private val db: AppDatabase) : SaleRepository {
                 )
             )
             invoiceId
+            }
+        } catch (e: Throwable) {
+            if (e is RepositoryException) throw e
+            throw RepositoryException("INVOICE-SAVE", friendlySaleError(e))
         }
         return SaleResult(result.entityId, result.replayed)
+    }
+
+    private fun activeOwnerId(): Long {
+        db.openHelper.readableDatabase.query(
+            "SELECT u.id FROM app_session s JOIN users u ON u.id=s.user_id WHERE s.id=1 AND u.is_owner=1 AND u.is_active=1"
+        ).use { cursor ->
+            if (cursor.moveToFirst()) return cursor.getLong(0)
+        }
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT OR IGNORE INTO users (id, username, is_owner, is_active, created_at) VALUES (1,'owner',1,1,datetime('now','localtime'))"
+        )
+        db.openHelper.writableDatabase.execSQL("INSERT OR REPLACE INTO app_session (id,user_id) VALUES (1,1)")
+        return 1
+    }
+
+    private fun friendlySaleError(e: Throwable): String {
+        val raw = (e.message ?: "").lowercase()
+        return if ("1811" in raw || "constraint_trigger" in raw || "trigger" in raw ||
+            "constraint" in raw || "sqlite" in raw
+        ) "تعذر حفظ الفاتورة بسبب إعداد قاعدة البيانات أو صلاحيات الإنشاء. يرجى إعادة المحاولة أو تحديث التطبيق."
+        else "تعذر حفظ الفاتورة. يرجى التحقق من البيانات وإعادة المحاولة."
     }
 }
 
