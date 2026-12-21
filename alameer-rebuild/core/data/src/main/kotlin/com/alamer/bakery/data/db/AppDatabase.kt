@@ -141,10 +141,20 @@ abstract class AppDatabase : RoomDatabase() {
                     db.execSQL(sql)
                 }
                 createPerformanceIndexes(db)
+                ensureDefaultOwnerSession(db)
             }
 
             override fun onOpen(db: SupportSQLiteDatabase) {
                 createPerformanceIndexes(db)
+                ensureDefaultOwnerSession(db)
+            }
+
+            private fun ensureDefaultOwnerSession(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "INSERT OR IGNORE INTO users (id, username, is_owner, is_active, created_at) " +
+                        "VALUES (1,'owner',1,1,datetime('now','localtime'))"
+                )
+                db.execSQL("INSERT OR REPLACE INTO app_session (id,user_id) VALUES (1,1)")
             }
 
             private fun createPerformanceIndexes(db: SupportSQLiteDatabase) {

@@ -39,6 +39,16 @@ class SaleTriggerIntegrationTest {
 
     @Test
     fun createSaleSucceedsForCashCreditAndPartial() {
+        db.openHelper.writableDatabase.query(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name='trg_perm_0_invoice_create'",
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst() && cursor.getLong(0) == 1L)
+        }
+        db.openHelper.writableDatabase.query(
+            "SELECT COUNT(*) FROM app_session s JOIN users u ON u.id=s.user_id WHERE s.id=1 AND u.is_owner=1 AND u.is_active=1",
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst() && cursor.getLong(0) == 1L)
+        }
         val now = LocalDateTime.now().toString()
         val dao = db.masterDataDao()
         val unitId = dao.insertUnit(UnitsEntity(name = "قطعة", is_active = 1, created_at = now))

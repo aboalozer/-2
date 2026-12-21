@@ -84,7 +84,13 @@ class RoomSaleRepository(private val db: AppDatabase) : SaleRepository {
             invoiceId
             }
         } catch (e: Throwable) {
-            if (e is RepositoryException) throw e
+            if (e is RepositoryException) {
+                val raw = (e.message ?: "").lowercase()
+                if ("1811" in raw || "constraint_trigger" in raw || "trigger" in raw || "sqlite" in raw) {
+                    throw RepositoryException("INVOICE-SAVE", friendlySaleError(e))
+                }
+                throw e
+            }
             throw RepositoryException("INVOICE-SAVE", friendlySaleError(e))
         }
         return SaleResult(result.entityId, result.replayed)
@@ -107,7 +113,7 @@ class RoomSaleRepository(private val db: AppDatabase) : SaleRepository {
         val raw = (e.message ?: "").lowercase()
         return if ("1811" in raw || "constraint_trigger" in raw || "trigger" in raw ||
             "constraint" in raw || "sqlite" in raw
-        ) "تعذر حفظ الفاتورة بسبب إعداد قاعدة البيانات أو صلاحيات الإنشاء. يرجى إعادة المحاولة أو تحديث التطبيق."
+        ) "تعذر حفظ الفاتورة. تحقق من تهيئة المستخدم والصلاحيات أو أعد المحاولة."
         else "تعذر حفظ الفاتورة. يرجى التحقق من البيانات وإعادة المحاولة."
     }
 }

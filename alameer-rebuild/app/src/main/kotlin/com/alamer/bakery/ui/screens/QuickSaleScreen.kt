@@ -443,8 +443,11 @@ private fun CheckoutDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(Modifier.fillMaxSize().background(Color(0x99173327)).padding(16.dp), contentAlignment = Alignment.Center) {
-            Surface(color = Color.White, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(color = Color.White, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Text("إتمام البيع", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedTextField(
@@ -490,8 +493,9 @@ private fun CheckoutDialog(
                     if (availableCredit > 0) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = useCredit, onCheckedChange = { useCredit = it })
-                            Text("المقاصة (الرصيد الدائن): ${Money.money(appliedCredit)}")
+                            Text("المقاصة")
                         }
+                        Text("المقاصة المستخدمة: ${Money.money(appliedCredit)}", color = AlamerLineText)
                     }
                     Text("الإجمالي: ${Money.money(total)}", color = AlamerPrimary, fontWeight = FontWeight.Bold)
                     Text("المتبقي: ${Money.money((total - appliedCredit - (paid.toLongOrNull() ?: 0)).coerceAtLeast(0))}", color = AlamerLineText)
@@ -535,12 +539,12 @@ private fun CheckoutDialog(
                             },
                             modifier = Modifier.weight(1f),
                         ) { Text("حفظ") }
-                    }
                 }
                 }
             }
         }
     }
+}
 }
 
 @Composable
